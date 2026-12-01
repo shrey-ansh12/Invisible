@@ -1,6 +1,6 @@
 
 from sqlalchemy import Column, Integer, String, Boolean, DateTime
-from sqlalchemy.sql import func
+from sqlalchemy.sql import func, text
 
 from database import Base
 
@@ -17,5 +17,9 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
 
     is_active = Column(Boolean, default=True)
+
+    is_admin = Column(Boolean, default=False, server_default=text("false"), nullable=False)
+
+    deleted_at = Column(DateTime(timezone=True), nullable=True)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

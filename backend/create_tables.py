@@ -8,6 +8,9 @@ from models.checkin import CheckIn
 from models.community import Community
 from models.support_request import SupportRequest
 from models.resource import Resource
+from models.membership import CommunityMembership
+from models.privacy import UserConsent, ConsentAuditLog, PrivacyPreference
+from models.impact import MatchEvent, ParticipationRecord
 
 # Create all registered database tables
 Base.metadata.create_all(bind=engine)

@@ -1,5 +1,5 @@
 
-from sqlalchemy import Column, Integer, String, Text, ForeignKey
+from sqlalchemy import Column, Integer, JSON, String, Text, ForeignKey
 from sqlalchemy.orm import relationship
 
 from database import Base
@@ -19,5 +19,7 @@ class Profile(Base):
     interests = Column(Text, nullable=True)
 
     city = Column(String, nullable=True)
+
+    availability = Column(JSON, nullable=True)
 
     user = relationship("User")

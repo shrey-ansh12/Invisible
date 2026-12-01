@@ -3,9 +3,9 @@ from pydantic import BaseModel, Field
 
 class CheckInCreate(BaseModel):
     mood: str | None = Field(default=None, max_length=50)
-    interests: str | None = None
+    interests: str | None = Field(default=None, max_length=1000)
     connection_need: str | None = Field(default=None, max_length=500)
-    is_private: bool = True
+    is_private: bool | None = None
 
 
 class CheckInResponse(BaseModel):

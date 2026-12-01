@@ -1,6 +1,6 @@
 
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey
-from sqlalchemy.sql import func
+from sqlalchemy import Column, Integer, String, Text, Boolean, DateTime, ForeignKey
+from sqlalchemy.sql import func, text
 
 from database import Base
 
@@ -18,6 +18,6 @@ class CheckIn(Base):
 
     connection_need = Column(Text, nullable=True)
 
-    is_private = Column(String, default="private")
+    is_private = Column(Boolean, default=True, server_default=text("true"), nullable=False)
 
     created_at = Column(DateTime(timezone=True), server_default=func.now())

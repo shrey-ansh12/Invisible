@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from dependencies import get_db, get_current_user
+from core.rate_limit import rate_limit
 from models.user import User
 from schemas.user import UserCreate, UserResponse, UserLogin, TokenResponse
 from core.security import hash_password, verify_password, create_access_token
@@ -11,10 +13,12 @@ router = APIRouter(
     tags=["Authentication"]
 )
 
+
 @router.post(
     "/register",
     response_model=UserResponse,
-    status_code=status.HTTP_201_CREATED
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit("auth"))],
 )
 def register_user(
     user_data: UserCreate,
@@ -27,7 +31,7 @@ def register_user(
 
     if existing_email:
         raise HTTPException(
-            status_code=409,
+            status_code=status.HTTP_409_CONFLICT,
             detail="Email already registered"
         )
 
@@ -38,7 +42,7 @@ def register_user(
 
     if existing_username:
         raise HTTPException(
-            status_code=409,
+            status_code=status.HTTP_409_CONFLICT,
             detail="Username already taken"
         )
 
@@ -52,17 +56,25 @@ def register_user(
         hashed_password=hashed_password
     )
 
-    # Save user in database
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    try:
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email or username already registered"
+        )
 
     return new_user
+
 
 @router.post(
     "/login",
     response_model=TokenResponse,
-    status_code=status.HTTP_200_OK
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(rate_limit("auth"))],
 )
 def login_user(
     user_data: UserLogin,
@@ -72,13 +84,8 @@ def login_user(
     user = db.query(User).filter(
         User.email == user_data.email
     ).first()
-    print("USER FOUND:", user is not None)
 
-    if user:
-        print("HASH PREFIX:", user.hashed_password[:10])
-
-    # Check if user exists and password is correct
-    print("PASSWORD MATCH:", verify_password(user_data.password, user.hashed_password))
+    # Check user existence before verifying password hash
     if not user or not verify_password(
         user_data.password,
         user.hashed_password
@@ -88,8 +95,8 @@ def login_user(
             detail="Invalid email or password"
         )
 
-    # Check if account is active
-    if not user.is_active:
+    # Check if account is active and not deleted
+    if not user.is_active or user.deleted_at is not None:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account is inactive"
@@ -103,6 +110,7 @@ def login_user(
         "access_token": access_token,
         "token_type": "bearer"
     }
+
 
 @router.get(
     "/me",

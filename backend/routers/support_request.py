@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from core.rate_limit import rate_limit
 from dependencies import get_db, get_current_user
 from models.user import User
 from models.support_request import SupportRequest
@@ -17,7 +18,8 @@ router = APIRouter(
 @router.post(
     "/",
     response_model=SupportRequestResponse,
-    status_code=201
+    status_code=201,
+    dependencies=[Depends(rate_limit("write"))],
 )
 def create_support_request(
     request_data: SupportRequestCreate,
