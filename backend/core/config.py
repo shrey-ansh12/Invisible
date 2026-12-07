@@ -24,13 +24,30 @@ def _parse_int_env(name: str, default: str, minimum: int = 1) -> int:
 ACCESS_TOKEN_EXPIRE_MINUTES = _parse_int_env("ACCESS_TOKEN_EXPIRE_MINUTES", "30", minimum=1)
 AGGREGATION_MIN_COHORT_SIZE = _parse_int_env("AGGREGATION_MIN_COHORT_SIZE", "5", minimum=3)
 
-_raw_origins = os.getenv(
-    "CORS_ALLOWED_ORIGINS",
-    "http://localhost:3000,http://127.0.0.1:3000",
+DEFAULT_CORS_ALLOWED_ORIGINS = (
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "https://invisible-blush.vercel.app",
 )
-CORS_ALLOWED_ORIGINS = [
-    origin.strip() for origin in _raw_origins.split(",") if origin.strip()
-]
+
+
+def parse_cors_origins(raw_origins: str | None) -> list[str]:
+    """Parse a comma-separated CORS origins string into normalized unique origins."""
+    if not raw_origins or not raw_origins.strip():
+        return list(DEFAULT_CORS_ALLOWED_ORIGINS)
+
+    origins: list[str] = []
+    seen: set[str] = set()
+    for item in raw_origins.split(","):
+        cleaned = item.strip().strip("\"'").rstrip("/")
+        if cleaned and cleaned not in seen:
+            seen.add(cleaned)
+            origins.append(cleaned)
+
+    return origins or list(DEFAULT_CORS_ALLOWED_ORIGINS)
+
+
+CORS_ALLOWED_ORIGINS = parse_cors_origins(os.getenv("CORS_ALLOWED_ORIGINS"))
 
 RATE_LIMIT_ENABLED = (
     os.getenv("RATE_LIMIT_ENABLED", "true").strip().lower() in {"1", "true", "yes"}

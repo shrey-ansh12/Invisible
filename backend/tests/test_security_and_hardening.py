@@ -51,7 +51,7 @@ def test_rate_limiting_auth_and_write_endpoints(client, monkeypatch):
 
 
 def test_cors_and_security_headers(client):
-    # Allowed origin receives Access-Control-Allow-Origin
+    # Allowed local origin receives Access-Control-Allow-Origin
     allowed = client.options(
         "/health",
         headers={
@@ -61,6 +61,35 @@ def test_cors_and_security_headers(client):
     )
     assert allowed.status_code == 200
     assert allowed.headers.get("access-control-allow-origin") == "http://localhost:3000"
+    assert allowed.headers.get("access-control-allow-credentials") == "true"
+
+    # Production Vercel frontend origin passes preflight on /auth/register
+    prod_preflight = client.options(
+        "/auth/register",
+        headers={
+            "Origin": "https://invisible-blush.vercel.app",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type, authorization",
+        },
+    )
+    assert prod_preflight.status_code == 200
+    assert (
+        prod_preflight.headers.get("access-control-allow-origin")
+        == "https://invisible-blush.vercel.app"
+    )
+    assert prod_preflight.headers.get("access-control-allow-credentials") == "true"
+    assert "POST" in (prod_preflight.headers.get("access-control-allow-methods") or "")
+
+    # Actual request from production origin also receives Access-Control-Allow-Origin
+    prod_get = client.get(
+        "/health",
+        headers={"Origin": "https://invisible-blush.vercel.app"},
+    )
+    assert prod_get.status_code == 200
+    assert (
+        prod_get.headers.get("access-control-allow-origin")
+        == "https://invisible-blush.vercel.app"
+    )
 
     # Disallowed origin does not receive Access-Control-Allow-Origin
     disallowed = client.options(
@@ -77,6 +106,30 @@ def test_cors_and_security_headers(client):
     assert me_unauth.headers.get("x-content-type-options") == "nosniff"
     assert me_unauth.headers.get("x-frame-options") == "DENY"
     assert me_unauth.headers.get("cache-control") == "no-store"
+
+
+def test_parse_cors_origins_and_wildcard_credentials_safety():
+    # Empty or None falls back to safe defaults including production frontend origin
+    defaults = app_config.parse_cors_origins(None)
+    assert "https://invisible-blush.vercel.app" in defaults
+    assert "http://localhost:3000" in defaults
+    assert "*" not in defaults
+
+    assert app_config.parse_cors_origins("   ") == defaults
+
+    # Comma-separated values trim whitespace, quotes, trailing slashes, and deduplicate
+    parsed = app_config.parse_cors_origins(
+        ' https://invisible-blush.vercel.app/ , "http://localhost:3000", http://localhost:3000/ , '
+    )
+    assert parsed == [
+        "https://invisible-blush.vercel.app",
+        "http://localhost:3000",
+    ]
+
+    # Verify registered CORSMiddleware never enables credentials with wildcard '*'
+    cors_mw = [m for m in app.user_middleware if m.cls.__name__ == "CORSMiddleware"][0]
+    assert "*" not in cors_mw.kwargs["allow_origins"]
+    assert cors_mw.kwargs["allow_credentials"] is True
 
 
 def test_jwt_requires_exp_and_rejects_expired_tokens(client):

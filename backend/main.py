@@ -28,16 +28,6 @@ app = FastAPI(
     version="1.0.0",
 )
 
-allow_wildcard = "*" in CORS_ALLOWED_ORIGINS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=CORS_ALLOWED_ORIGINS,
-    allow_credentials=not allow_wildcard,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
-)
-
-
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -47,6 +37,18 @@ async def add_security_headers(request: Request, call_next):
     if request.url.path.startswith(("/auth", "/privacy")):
         response.headers["Cache-Control"] = "no-store"
     return response
+
+
+# Register CORSMiddleware last so it wraps all routes and inner middlewares (outermost).
+allow_wildcard = "*" in CORS_ALLOWED_ORIGINS
+cors_origins = ["*"] if allow_wildcard else CORS_ALLOWED_ORIGINS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=not allow_wildcard,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
+)
 
 
 @app.exception_handler(Exception)
