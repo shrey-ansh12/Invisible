@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import "leaflet/dist/leaflet.css";
 import type LType from "leaflet";
+import { jitterCoords, resolveCityCoords } from "@/lib/city-coords";
 import {
   CommunityResponse,
   ConnectionGapItem,
@@ -18,64 +19,65 @@ interface RealInclusionLeafletMapProps {
   onToggleJoin: (communityId: number, joined: boolean) => void;
 }
 
-const KNOWN_CITIES: Record<string, [number, number]> = {
-  munich: [48.1351, 11.582],
-  münchen: [48.1351, 11.582],
-  berlin: [52.52, 13.405],
-  bengaluru: [12.9716, 77.5946],
-  bangalore: [12.9716, 77.5946],
-  toronto: [43.6532, -79.3832],
-  london: [51.5072, -0.1276],
-  delhi: [28.6139, 77.209],
-  mumbai: [19.076, 72.8777],
-  tokyo: [35.6762, 139.6503],
-  paris: [48.8566, 2.3522],
-  singapore: [1.3521, 103.8198],
-  "new york": [40.7128, -74.006],
-  frankfurt: [50.1109, 8.6821],
-  zurich: [47.3769, 8.5417],
-};
+function getTileConfig(isLight: boolean): { url: string; attribution: string } {
+  const provider = (
+    process.env.NEXT_PUBLIC_MAP_PROVIDER || "carto"
+  ).toLowerCase();
+  const apiKey = (process.env.NEXT_PUBLIC_LEAFLET_API_KEY || "").trim();
+  const customUrl = (process.env.NEXT_PUBLIC_LEAFLET_TILE_URL || "").trim();
 
-const geocodeCache = new Map<string, [number, number]>();
-
-async function resolveCityCoords(
-  cityName: string
-): Promise<[number, number] | null> {
-  const key = cityName.trim().toLowerCase();
-  if (!key) return null;
-  if (KNOWN_CITIES[key]) return KNOWN_CITIES[key];
-  if (geocodeCache.has(key)) return geocodeCache.get(key) || null;
-
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(
-        cityName
-      )}`
-    );
-    if (!res.ok) return null;
-    const data = (await res.json()) as Array<{ lat: string; lon: string }>;
-    if (data[0]) {
-      const coords: [number, number] = [
-        parseFloat(data[0].lat),
-        parseFloat(data[0].lon),
-      ];
-      geocodeCache.set(key, coords);
-      return coords;
-    }
-  } catch {
-    return null;
+  if (customUrl && apiKey) {
+    return {
+      url: customUrl.replace("{apiKey}", encodeURIComponent(apiKey)),
+      attribution: "&copy; OpenStreetMap contributors",
+    };
   }
-  return null;
-}
 
-function jitterCoords(
-  base: [number, number],
-  seed: number,
-  spread = 0.028
-): [number, number] {
-  const angle = (seed * 137.5 * Math.PI) / 180;
-  const dist = spread * (0.45 + ((seed % 4) * 0.2));
-  return [base[0] + Math.sin(angle) * dist, base[1] + Math.cos(angle) * dist];
+  if (apiKey) {
+    if (provider === "maptiler") {
+      const style = isLight ? "streets-v2-light" : "streets-v2-dark";
+      return {
+        url: `https://api.maptiler.com/maps/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(
+          apiKey
+        )}`,
+        attribution: "&copy; MapTiler &copy; OpenStreetMap contributors",
+      };
+    }
+    if (provider === "geoapify") {
+      const style = isLight ? "positron" : "dark-matter";
+      return {
+        url: `https://maps.geoapify.com/v1/tile/${style}/{z}/{x}/{y}.png?apiKey=${encodeURIComponent(
+          apiKey
+        )}`,
+        attribution: "&copy; Geoapify &copy; OpenStreetMap contributors",
+      };
+    }
+    if (provider === "stadia") {
+      const style = isLight ? "alidade_smooth" : "alidade_smooth_dark";
+      return {
+        url: `https://tiles.stadiamaps.com/tiles/${style}/{z}/{x}/{y}{r}.png?api_key=${encodeURIComponent(
+          apiKey
+        )}`,
+        attribution: "&copy; Stadia Maps &copy; OpenStreetMap contributors",
+      };
+    }
+    if (provider === "mapbox") {
+      const style = isLight ? "light-v11" : "dark-v11";
+      return {
+        url: `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/{z}/{x}/{y}?access_token=${encodeURIComponent(
+          apiKey
+        )}`,
+        attribution: "&copy; Mapbox &copy; OpenStreetMap contributors",
+      };
+    }
+  }
+
+  return {
+    url: isLight
+      ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+      : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+    attribution: "&copy; OpenStreetMap &copy; CARTO",
+  };
 }
 
 export default function RealInclusionLeafletMap({
@@ -97,7 +99,6 @@ export default function RealInclusionLeafletMap({
     onToggleJoinRef.current = onToggleJoin;
   }, [onToggleJoin]);
 
-  // Initialize Leaflet map once
   useEffect(() => {
     let active = true;
     const el = mapElRef.current;
@@ -115,12 +116,10 @@ export default function RealInclusionLeafletMap({
         zoomControl: true,
       });
 
-      const tileUrl = isLight
-        ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+      const tileConfig = getTileConfig(isLight);
 
-      const tiles = L.tileLayer(tileUrl, {
-        attribution: "&copy; OpenStreetMap &copy; CARTO",
+      const tiles = L.tileLayer(tileConfig.url, {
+        attribution: tileConfig.attribution,
         maxZoom: 18,
       }).addTo(map);
 
@@ -142,7 +141,6 @@ export default function RealInclusionLeafletMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Swap map tiles cleanly on light/dark toggle
   useEffect(() => {
     if (!mapReady || !mapInstanceRef.current) return;
     (async () => {
@@ -153,17 +151,14 @@ export default function RealInclusionLeafletMap({
       if (tileLayerRef.current) {
         map.removeLayer(tileLayerRef.current);
       }
-      const tileUrl = isLight
-        ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-        : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-      tileLayerRef.current = L.tileLayer(tileUrl, {
-        attribution: "&copy; OpenStreetMap &copy; CARTO",
+      const tileConfig = getTileConfig(isLight);
+      tileLayerRef.current = L.tileLayer(tileConfig.url, {
+        attribution: tileConfig.attribution,
         maxZoom: 18,
       }).addTo(map);
     })();
   }, [isLight, mapReady]);
 
-  // Render K-Anonymous Gap Circles + Communities Joined Markers
   useEffect(() => {
     if (!mapReady || !overlayLayerRef.current || !mapInstanceRef.current) return;
     let cancelled = false;
@@ -178,7 +173,6 @@ export default function RealInclusionLeafletMap({
       const joinedIds = new Set(memberships.map((m) => m.community_id));
       const bounds: [number, number][] = [];
 
-      // 1. K-Anonymous City Inclusion Gap Pulses
       if (layerFilter === "all" || layerFilter === "gaps") {
         for (let idx = 0; idx < gaps.length; idx++) {
           const gap = gaps[idx];
@@ -219,7 +213,6 @@ export default function RealInclusionLeafletMap({
         }
       }
 
-      // 2. Communities Joined & Active Communities Pins
       if (layerFilter === "all" || layerFilter === "joined") {
         for (let idx = 0; idx < communities.length; idx++) {
           const comm = communities[idx];

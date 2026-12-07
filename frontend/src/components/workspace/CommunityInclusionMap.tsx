@@ -18,8 +18,8 @@ import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
 import { CommunityOpportunityItem, DemandLevel } from "@/lib/types";
 
-const RealInclusionLeafletMap = dynamic(
-  () => import("./RealInclusionLeafletMap"),
+const InclusionMapCanvas = dynamic(
+  () => import("./InclusionMapCanvas"),
   {
     ssr: false,
     loading: () => (
@@ -195,7 +195,7 @@ export function CommunityInclusionMap() {
           </div>
         </div>
 
-        <RealInclusionLeafletMap
+        <InclusionMapCanvas
           isLight={isLight}
           gaps={filteredGaps}
           communities={communities}
