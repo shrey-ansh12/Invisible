@@ -311,7 +311,43 @@ def test_community_null_name_and_unhandled_error_sanitization(client, monkeypatc
 
     monkeypatch.setattr(community_router, "_get_active_community_or_404", explode)
     with TestClient(app, raise_server_exceptions=False) as safe_client:
-        err_res = safe_client.get(f"/communities/{comm['id']}")
+        err_res = safe_client.get(
+            f"/communities/{comm['id']}",
+            headers={"Origin": "https://invisible-blush.vercel.app"},
+        )
         assert err_res.status_code == 500
         assert err_res.json() == {"detail": "An internal error occurred"}
         assert "secret_pw" not in err_res.text
+        assert (
+            err_res.headers.get("access-control-allow-origin")
+            == "https://invisible-blush.vercel.app"
+        )
+        assert err_res.headers.get("access-control-allow-credentials") == "true"
+
+
+def test_startup_auto_migration_only_runs_when_enabled(monkeypatch):
+    import main as main_module
+
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.delenv("AUTO_RUN_MIGRATIONS", raising=False)
+    assert main_module._should_auto_migrate() is False
+
+    calls = []
+
+    def fake_run(cmd, cwd=None, capture_output=None, text=None, check=None):
+        calls.append((cmd, cwd))
+
+        class _Result:
+            returncode = 0
+
+        return _Result()
+
+    monkeypatch.setenv("RENDER", "true")
+    monkeypatch.setattr(main_module.subprocess, "run", fake_run)
+    assert main_module._should_auto_migrate() is True
+
+    with TestClient(app):
+        pass
+
+    assert len(calls) == 1
+    assert calls[0][0][-3:] == ["alembic", "upgrade", "head"]
