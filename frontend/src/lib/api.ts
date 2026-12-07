@@ -33,7 +33,7 @@ import {
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/+$/, "") ||
-  "http://127.0.0.1:8000";
+  "https://invisible-api.onrender.com";
 
 const TOKEN_STORAGE_KEY = "invisible_jwt_token";
 const MODE_STORAGE_KEY = "invisible_session_mode";
