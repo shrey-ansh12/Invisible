@@ -1,0 +1,249 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #000000;
+  --bg-surface: #181818;
+  --bg-elevated: #1f1f1f;
+  --bg-muted: #272727;
+  --border-subtle: #313131;
+  --text-primary: #ffffff;
+  --text-secondary: #9b9b9b;
+  --accent-teal: #14b8a6;
+  --accent-emerald: #22c55e;
+  --accent-indigo: #6366f1;
+  --accent-amber: #f59e0b;
+  --accent-coral: #f43f5e;
+  --hero-grad-start: #ffffff;
+  --hero-grad-end: #9b9b9b;
+}
+
+html.light-theme {
+  --bg-canvas: #ffffff;
+  --bg-surface: #f4f4f5;
+  --bg-elevated: #e4e4e7;
+  --bg-muted: #d4d4d8;
+  --border-subtle: #d4d4d8;
+  --text-primary: #000000;
+  --text-secondary: #52525b;
+  --accent-teal: #0d9488;
+  --accent-emerald: #16a34a;
+  --accent-indigo: #4f46e5;
+  --accent-amber: #d97706;
+  --accent-coral: #e11d48;
+  --hero-grad-start: #000000;
+  --hero-grad-end: #666666;
+}
+
+html.comfort-read {
+  font-size: 18px;
+}
+
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-style: normal;
+  overflow-x: hidden;
+  transition: background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* B1 Named Text Styles */
+.heading-1 {
+  @apply text-4xl sm:text-6xl font-semibold tracking-tight;
+  text-wrap: balance;
+}
+.heading-2 {
+  @apply text-3xl sm:text-5xl font-semibold tracking-tight;
+  text-wrap: balance;
+}
+.heading-3 {
+  @apply text-2xl sm:text-4xl font-semibold tracking-tight;
+  text-wrap: balance;
+}
+.heading-4 {
+  @apply text-3xl font-semibold tracking-tight;
+  text-wrap: balance;
+}
+.heading-5 {
+  @apply text-2xl font-semibold;
+  text-wrap: balance;
+}
+.heading-6 {
+  @apply text-xl font-semibold;
+  text-wrap: balance;
+}
+
+.title-1 {
+  @apply text-xl font-medium;
+  text-wrap: balance;
+}
+.title-2 {
+  @apply text-lg font-medium;
+  text-wrap: balance;
+}
+.title-3 {
+  @apply text-base font-medium;
+  text-wrap: balance;
+}
+.title-4 {
+  @apply text-sm font-medium;
+  text-wrap: balance;
+}
+.title-5 {
+  @apply text-xs font-medium;
+  text-wrap: balance;
+}
+
+.body-1 {
+  @apply text-base font-semibold;
+  text-wrap: pretty;
+}
+.body-2 {
+  @apply text-base font-medium;
+  text-wrap: pretty;
+}
+.body-3 {
+  @apply text-base font-normal;
+  text-wrap: pretty;
+}
+.body-4 {
+  @apply text-sm font-semibold;
+  text-wrap: pretty;
+}
+.body-5 {
+  @apply text-sm font-medium;
+  text-wrap: pretty;
+}
+.body-6 {
+  @apply text-sm font-normal;
+  text-wrap: pretty;
+}
+
+.button-lg {
+  @apply text-lg font-semibold;
+}
+.button-md {
+  @apply text-base font-semibold;
+}
+.button-sm {
+  @apply text-sm font-semibold;
+}
+.button-xsm {
+  @apply text-xs font-semibold;
+}
+
+.caption-1 {
+  @apply text-sm font-medium;
+}
+.caption-2 {
+  @apply text-sm font-normal;
+}
+.caption-3 {
+  @apply text-xs font-semibold;
+}
+.caption-4 {
+  @apply text-xs font-medium;
+}
+.caption-5 {
+  @apply text-xs font-normal;
+}
+
+/* B5 Hero Text Gradient (only place gradient is permitted) */
+.hero-heading-text {
+  background-image: linear-gradient(
+    90deg,
+    var(--hero-grad-start) 0%,
+    var(--hero-grad-end) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Flat Surface Cards (B4: flat backgrounds, full perimeter border) */
+.surface-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.surface-elevated {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.floating-nav-surface {
+  background-color: color-mix(in srgb, var(--bg-surface) 78%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+}
+
+.mobile-menu-surface {
+  background-color: color-mix(in srgb, var(--bg-canvas) 94%, transparent);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+}
+
+/* B9 Focus ring on interactive elements */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-teal);
+  outline-offset: 2px;
+}
+
+/* Base motion curve transition utility */
+.motion-base {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes radar-ping {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.75;
+  }
+  80%,
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+.animate-radar-ping {
+  animation: radar-ping 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-radar-ping {
+    animation: none;
+  }
+}
+
+/* Leaflet map theme overrides */
+.leaflet-container {
+  background: var(--bg-canvas);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.leaflet-popup-close-button {
+  color: var(--text-secondary) !important;
+}
+

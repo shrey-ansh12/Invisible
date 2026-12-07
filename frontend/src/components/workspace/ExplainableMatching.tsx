@@ -1,0 +1,431 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import {
+  CalendarCheck,
+  CheckCircle,
+  MapPin,
+  ShieldCheck,
+  ShieldWarning,
+  Sparkle,
+  UserCheck,
+} from "@phosphor-icons/react";
+import { useApp } from "@/components/providers/AppProvider";
+import { invisibleApi } from "@/lib/api";
+import { DayOption, TimeSlotOption } from "@/lib/types";
+
+const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+const DAY_OPTIONS: { id: DayOption; label: string }[] = [
+  { id: "mon", label: "Mon" },
+  { id: "tue", label: "Tue" },
+  { id: "wed", label: "Wed" },
+  { id: "thu", label: "Thu" },
+  { id: "fri", label: "Fri" },
+  { id: "sat", label: "Sat" },
+  { id: "sun", label: "Sun" },
+  { id: "weekdays", label: "Weekdays" },
+  { id: "weekends", label: "Weekends" },
+];
+
+const SLOT_OPTIONS: { id: TimeSlotOption; label: string }[] = [
+  { id: "morning", label: "Morning" },
+  { id: "afternoon", label: "Afternoon" },
+  { id: "evening", label: "Evening" },
+  { id: "flexible", label: "Flexible" },
+];
+
+function ScoreRing({ score }: { score: number }) {
+  const radius = 26;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (score / 100) * circumference;
+
+  return (
+    <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+      <svg className="h-16 w-16 -rotate-90" viewBox="0 0 64 64">
+        <circle
+          cx="32"
+          cy="32"
+          r={radius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="5"
+          className="text-[var(--bg-elevated)]"
+        />
+        <motion.circle
+          cx="32"
+          cy="32"
+          r={radius}
+          fill="none"
+          stroke="#14B8A6"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          initial={{ strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: dashOffset }}
+          transition={{ duration: 0.8, ease: BASE_EASE }}
+        />
+      </svg>
+      <span className="body-4 absolute font-mono text-[var(--text-primary)]">
+        {score}
+      </span>
+    </div>
+  );
+}
+
+export function ExplainableMatching() {
+  const { profile, matches, memberships, refreshAll, notify } = useApp();
+
+  const [displayName, setDisplayName] = useState("");
+  const [city, setCity] = useState("");
+  const [interests, setInterests] = useState("");
+  const [days, setDays] = useState<DayOption[]>([]);
+  const [slots, setSlots] = useState<TimeSlotOption[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (profile) {
+      setDisplayName(profile.display_name || "");
+      setCity(profile.city || "");
+      setInterests(profile.interests || "");
+      setDays(profile.availability?.days || []);
+      setSlots(profile.availability?.time_slots || []);
+    }
+  }, [profile]);
+
+  const activeCommunityIds = new Set(memberships.map((m) => m.community_id));
+
+  const toggleDay = (d: DayOption) => {
+    setDays((prev) =>
+      prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
+    );
+  };
+
+  const toggleSlot = (s: TimeSlotOption) => {
+    setSlots((prev) =>
+      prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]
+    );
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await invisibleApi.updateProfile({
+        display_name: displayName || null,
+        city: city || null,
+        interests: interests || null,
+        availability: { days, time_slots: slots },
+      });
+      await refreshAll();
+      notify("Profile and availability saved. Matches recalculated.", "teal");
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "Failed to save profile.",
+        "coral"
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleEnableConsent = async () => {
+    try {
+      await invisibleApi.updateConsents({ interest_matching: true });
+      await refreshAll();
+      notify("Interest matching consent enabled.", "emerald");
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "Failed to update consent.",
+        "coral"
+      );
+    }
+  };
+
+  const handleJoinOrLeave = async (communityId: number, joined: boolean) => {
+    setBusyId(communityId);
+    try {
+      if (joined) {
+        await invisibleApi.leaveCommunity(communityId);
+        notify("Left community. Membership history preserved.", "amber");
+      } else {
+        await invisibleApi.joinCommunity(communityId);
+        notify("Joined community.", "emerald");
+      }
+      await refreshAll();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : "Action failed.", "coral");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-12">
+      {/* Left: Profile & Availability Tuner */}
+      <form
+        onSubmit={handleSaveProfile}
+        className="surface-card rounded-2xl p-6 lg:col-span-5"
+      >
+        <div className="caption-3 flex items-center gap-2 text-teal-400">
+          <CalendarCheck className="h-4 w-4" weight="duotone" />
+          <span>Explicit matching inputs</span>
+        </div>
+        <h2 className="heading-6 mt-2 text-[var(--text-primary)]">
+          Interests and availability
+        </h2>
+        <p className="caption-5 mt-1 text-[var(--text-secondary)]">
+          Zero hidden tracking. Recommendations use only what you provide here
+          when consent is enabled.
+        </p>
+
+        <div className="mt-6 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+                Display name
+              </label>
+              <input
+                type="text"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Aarav (New in Munich)"
+                className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
+              />
+            </div>
+            <div>
+              <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+                City
+              </label>
+              <input
+                type="text"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="Munich"
+                className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+              Interests (comma separated)
+            </label>
+            <textarea
+              rows={2}
+              value={interests}
+              onChange={(e) => setInterests(e.target.value)}
+              placeholder="Study Buddy, German Language, Badminton"
+              className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
+            />
+          </div>
+
+          <div>
+            <span className="caption-4 mb-2 block text-[var(--text-secondary)]">
+              Preferred days
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {DAY_OPTIONS.map((d) => {
+                const active = days.includes(d.id);
+                return (
+                  <button
+                    key={d.id}
+                    type="button"
+                    onClick={() => toggleDay(d.id)}
+                    className={`button-xsm rounded-lg px-2.5 py-1.5 transition-colors duration-300 ${
+                      active
+                        ? "bg-teal-500 text-black"
+                        : "surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {d.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <span className="caption-4 mb-2 block text-[var(--text-secondary)]">
+              Preferred time slots
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {SLOT_OPTIONS.map((s) => {
+                const active = slots.includes(s.id);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => toggleSlot(s.id)}
+                    className={`button-xsm rounded-lg px-3 py-1.5 transition-colors duration-300 ${
+                      active
+                        ? "bg-indigo-500 text-white"
+                        : "surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={saving}
+            className="button-md w-full rounded-lg bg-teal-500 px-3 py-2 text-black transition-transform duration-300 hover:bg-teal-400 active:scale-[0.98] disabled:opacity-50"
+          >
+            {saving ? "Recalculating matches..." : "Save and refresh matches"}
+          </button>
+        </div>
+      </form>
+
+      {/* Right: Consent-Gated Explainable Recommendations */}
+      <div className="space-y-4 lg:col-span-7">
+        <div className="surface-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-6">
+          <div>
+            <div className="caption-3 flex items-center gap-2 text-indigo-400">
+              <Sparkle className="h-4 w-4" weight="duotone" />
+              <span>Explainable smart matching</span>
+            </div>
+            <p className="caption-5 mt-1 text-[var(--text-secondary)]">
+              {matches?.message}
+            </p>
+          </div>
+          <span
+            className={`caption-3 inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-elevated)] px-3 py-1.5 ${
+              matches?.matching_enabled ? "text-emerald-400" : "text-amber-400"
+            }`}
+          >
+            <ShieldCheck className="h-4 w-4" />
+            {matches?.matching_enabled ? "Consent granted" : "Consent paused"}
+          </span>
+        </div>
+
+        {!matches?.matching_enabled ? (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: BASE_EASE }}
+            className="surface-card rounded-2xl border-amber-500/40 p-8 text-center"
+          >
+            <div className="surface-elevated mx-auto flex h-12 w-12 items-center justify-center rounded-xl text-amber-400">
+              <ShieldWarning className="h-6 w-6" weight="duotone" />
+            </div>
+            <h3 className="title-1 mt-4 text-[var(--text-primary)]">
+              Matching is paused by your privacy preference
+            </h3>
+            <p className="body-6 mx-auto mt-2 max-w-md text-[var(--text-secondary)]">
+              INVISIBLE never runs background matching without explicit opt in.
+              Grant optional interest matching consent when ready.
+            </p>
+            <button
+              type="button"
+              onClick={handleEnableConsent}
+              className="button-md mt-6 inline-flex items-center gap-2 rounded-lg bg-teal-500 px-3 py-2 text-black"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Enable explainable matching</span>
+            </button>
+          </motion.div>
+        ) : matches.recommendations.length === 0 ? (
+          <div className="surface-card rounded-2xl p-8 text-center">
+            <h3 className="title-2 text-[var(--text-primary)]">
+              No community matches yet
+            </h3>
+            <p className="body-6 mt-2 text-[var(--text-secondary)]">
+              Add interests or a city on the left to compute deterministic
+              recommendations.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {matches.recommendations.map((rec, idx) => {
+              const isJoined = activeCommunityIds.has(rec.community_id);
+              return (
+                <motion.article
+                  key={rec.community_id}
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: idx * 0.05, ease: BASE_EASE }}
+                  className="surface-card rounded-2xl p-6"
+                >
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex items-start gap-4">
+                      <ScoreRing score={rec.relevance_score} />
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="title-3 text-[var(--text-primary)]">
+                            {rec.name}
+                          </h3>
+                          {rec.category && (
+                            <span className="caption-4 rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 text-indigo-400">
+                              {rec.category}
+                            </span>
+                          )}
+                        </div>
+                        {rec.city && (
+                          <p className="caption-5 mt-1 flex items-center gap-1 text-[var(--text-secondary)]">
+                            <MapPin className="h-3.5 w-3.5 text-teal-400" />
+                            <span>{rec.city}</span>
+                          </p>
+                        )}
+                        <p className="body-6 mt-2 text-[var(--text-secondary)]">
+                          {rec.description}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={busyId === rec.community_id}
+                      onClick={() =>
+                        handleJoinOrLeave(rec.community_id, isJoined)
+                      }
+                      className={`button-sm shrink-0 rounded-lg px-3 py-2 transition-colors duration-300 active:scale-[0.98] ${
+                        isJoined
+                          ? "surface-elevated text-emerald-400 hover:text-rose-400"
+                          : "bg-teal-500 text-black hover:bg-teal-400"
+                      }`}
+                    >
+                      {busyId === rec.community_id ? (
+                        "Updating..."
+                      ) : isJoined ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <UserCheck className="h-4 w-4" />
+                          Joined (leave)
+                        </span>
+                      ) : (
+                        "Join community"
+                      )}
+                    </button>
+                  </div>
+
+                  {/* Why this matched */}
+                  <div className="surface-elevated mt-4 rounded-xl p-3">
+                    <span className="caption-4 text-[var(--text-secondary)]">
+                      Why this matched:
+                    </span>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {rec.match_reasons.map((reason) => (
+                        <span
+                          key={reason}
+                          className="caption-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-muted)] px-2.5 py-1 text-[var(--text-primary)]"
+                        >
+                          <CheckCircle className="h-3.5 w-3.5 text-emerald-400" />
+                          {reason}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
