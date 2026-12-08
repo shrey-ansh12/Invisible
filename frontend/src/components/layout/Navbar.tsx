@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Compass,
+  GlobeHemisphereWest,
   Moon,
   SignIn,
   SignOut,
@@ -12,8 +13,7 @@ import {
   UserCheck,
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
-import { InvisibleBrandMark } from "@/components/ui/InvisibleBrandMark";
-import { LOCALES } from "@/lib/i18n";
+import { LANGUAGE_LIST } from "@/lib/i18n";
 import { AppLocale } from "@/lib/types";
 
 const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -118,7 +118,10 @@ export function Navbar() {
         >
           {/* Brand */}
           <div className="flex items-center gap-2 pr-1">
-            <InvisibleBrandMark className="h-6 w-6" />
+            <GlobeHemisphereWest
+              className="h-5 w-5 text-teal-400"
+              weight="duotone"
+            />
             <span className="title-4 tracking-widest text-[var(--text-primary)]">
               INVISIBLE
             </span>
@@ -177,23 +180,24 @@ export function Navbar() {
             </div>
           )}
 
-          {/* Language Switcher */}
-          <div className="surface-elevated hidden items-center rounded-xl p-1 sm:flex">
-            {(Object.keys(LOCALES) as AppLocale[]).map((code) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => setLocale(code)}
-                title={LOCALES[code].label}
-                className={`button-xsm rounded-lg px-2 py-1 transition-colors duration-300 ${
-                  locale === code
-                    ? "bg-[var(--bg-muted)] text-teal-400"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {LOCALES[code].flag}
-              </button>
-            ))}
+          {/* Language Switcher (40 Languages) */}
+          <div className="surface-elevated hidden items-center rounded-xl px-2 py-1 sm:flex">
+            <select
+              aria-label="Language"
+              value={locale}
+              onChange={(e) => setLocale(e.target.value as AppLocale)}
+              className="button-xsm cursor-pointer bg-transparent text-[var(--text-primary)] outline-none"
+            >
+              {LANGUAGE_LIST.map((item) => (
+                <option
+                  key={item.code}
+                  value={item.code}
+                  className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                >
+                  {item.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Desktop Utility Controls */}
@@ -304,22 +308,23 @@ export function Navbar() {
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.36, ease: BASE_EASE }}
-                className="flex gap-2 pt-4"
+                className="pt-4"
               >
-                {(Object.keys(LOCALES) as AppLocale[]).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setLocale(code)}
-                    className={`button-sm rounded-lg px-3 py-2 ${
-                      locale === code
-                        ? "bg-teal-500 text-black"
-                        : "surface-elevated text-[var(--text-secondary)]"
-                    }`}
-                  >
-                    {LOCALES[code].flag}
-                  </button>
-                ))}
+                <select
+                  aria-label="Language"
+                  value={locale}
+                  onChange={(e) => {
+                    setLocale(e.target.value as AppLocale);
+                    setMobileOpen(false);
+                  }}
+                  className="surface-elevated button-sm w-full rounded-xl px-3 py-2 text-[var(--text-primary)]"
+                >
+                  {LANGUAGE_LIST.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
               </motion.div>
             </div>
           </motion.div>
