@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   Broadcast,
+  Compass,
   LockKey,
   ShieldCheck,
   Sparkle,
@@ -19,23 +20,56 @@ import { TaglineReveal } from "./TaglineReveal";
 
 const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const BENEFITS = [
+const HERO_USP_PILLARS = [
   {
-    title: "Critical thinking",
+    label: "Need-first",
+    detail: "Start from your need, not the group",
+  },
+  {
+    label: "0–100 Explainable",
+    detail: "Clear reasons on every match, no black box",
+  },
+  {
+    label: "Anonymous default",
+    detail: "Matching stays off until you switch it on",
+  },
+  {
+    label: "k ≥ 5 Gap Radar",
+    detail: "Unmet needs help launch missing circles",
+  },
+];
+
+const CORE_USPS = [
+  {
+    badge: "01 · Need-first",
+    title: "Starts from your need, not the group",
     detail:
-      "Users see why every community is suggested before deciding for themselves.",
+      "You describe the support you are looking for privately—INVISIBLE finds the right circle for you instead of making you guess group names.",
+    contrast: "Replaces public feed hunting with guided support matching.",
+    icon: Compass,
+  },
+  {
+    badge: "02 · Zero black box",
+    title: "Explains every match with a 0–100 score",
+    detail:
+      "Every recommendation lists the exact shared city, interest, and weekly time overlap so you decide with full context.",
+    contrast: "Deterministic, rule-based reasons—never hidden engagement scoring.",
     icon: Sparkle,
   },
   {
-    title: "Control",
+    badge: "03 · Off by default",
+    title: "Private asking & strict consent control",
     detail:
-      "Matching and insights stay off by default. Withdraw consent, export, or delete anytime.",
+      "Check-ins start private, support requests default to anonymous, and matching stays paused until you switch it on.",
+    contrast: "Zero loneliness scores. Withdraw consent, export, or delete anytime.",
     icon: LockKey,
   },
   {
-    title: "Real connection and inclusion",
+    badge: "04 · Gap radar (k ≥ 5)",
+    title: "Finds missing communities safely",
     detail:
-      "Four languages, accessible reading modes, and anonymous gap radar when no group exists yet.",
+      "If no circle exists yet for your need, clusters smaller than 5 stay suppressed while 5+ anonymous requests alert organizers to start one.",
+    contrast: "Turns unseen isolation into new local circles without exposing anyone.",
     icon: Broadcast,
   },
 ];
@@ -197,6 +231,23 @@ export function HeroLanding() {
             </span>
           </div>
         </motion.div>
+
+        {/* Above-the-fold 4-Pillar USP Summary */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.65, delay: 0.15, ease: BASE_EASE }}
+          className="mt-14 grid gap-6 border-t border-[var(--border-subtle)] pt-8 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {HERO_USP_PILLARS.map((item) => (
+            <div key={item.label} className="space-y-1.5">
+              <p className="caption-3 font-mono text-teal-400">{item.label}</p>
+              <p className="body-6 text-[var(--text-secondary)]">
+                {item.detail}
+              </p>
+            </div>
+          ))}
+        </motion.div>
       </section>
 
       {/* 2. NEED-FIRST APPROACH */}
@@ -223,20 +274,20 @@ export function HeroLanding() {
           </article>
 
           <article className="surface-card rounded-2xl p-8">
-            <p className="caption-4 text-teal-400">Our approach</p>
+            <p className="caption-4 text-teal-400">Our core USP</p>
             <h2 className="heading-5 mt-3 text-[var(--text-primary)]">
               We start from the need, not the group
             </h2>
             <p className="body-3 mt-4 text-[var(--text-secondary)]">
-              INVISIBLE takes a private need, explains every matching circle,
-              and uses K anonymous gap radar so organizers can launch missing
-              groups when no community exists yet.
+              INVISIBLE takes a private need, explains every matching circle
+              with a deterministic 0–100 score, and uses K-anonymous gap radar
+              so organizers can launch missing groups when no circle exists yet.
             </p>
           </article>
         </div>
       </motion.section>
 
-      {/* 3. CORE DESIGN PILLARS */}
+      {/* 3. WHAT MAKES INVISIBLE DIFFERENT (4 CORE USPs) */}
       <motion.section
         initial={{ opacity: 0, y: 32 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -244,22 +295,36 @@ export function HeroLanding() {
         transition={{ duration: 0.7, ease: BASE_EASE }}
         className="py-24"
       >
-        <h2 className="heading-3 max-w-[680px] text-[var(--text-primary)]">
-          Thoughtful technology built around human dignity
+        <p className="caption-4 text-teal-400">Why INVISIBLE is different</p>
+        <h2 className="heading-3 mt-3 max-w-[720px] text-[var(--text-primary)]">
+          Built around private needs, explainable matches, and unmet gaps
         </h2>
-        <div className="mt-12 grid gap-8 lg:grid-cols-3">
-          {BENEFITS.map((item) => {
+        <div className="mt-12 grid gap-6 md:grid-cols-2">
+          {CORE_USPS.map((item) => {
             const Icon = item.icon;
             return (
-              <article key={item.title} className="surface-card rounded-2xl p-8">
-                <div className="surface-elevated flex h-10 w-10 items-center justify-center rounded-lg text-teal-400">
-                  <Icon className="h-5 w-5" weight="duotone" />
+              <article
+                key={item.title}
+                className="surface-card flex flex-col justify-between rounded-2xl p-8"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="caption-4 font-mono text-teal-400">
+                      {item.badge}
+                    </span>
+                    <div className="surface-elevated flex h-10 w-10 items-center justify-center rounded-lg text-teal-400">
+                      <Icon className="h-5 w-5" weight="duotone" />
+                    </div>
+                  </div>
+                  <h3 className="title-1 mt-5 text-[var(--text-primary)]">
+                    {item.title}
+                  </h3>
+                  <p className="body-6 mt-3 text-[var(--text-secondary)]">
+                    {item.detail}
+                  </p>
                 </div>
-                <h3 className="title-2 mt-6 text-[var(--text-primary)]">
-                  {item.title}
-                </h3>
-                <p className="body-6 mt-3 text-[var(--text-secondary)]">
-                  {item.detail}
+                <p className="caption-5 mt-6 border-t border-[var(--border-subtle)] pt-4 text-[var(--text-secondary)]">
+                  {item.contrast}
                 </p>
               </article>
             );

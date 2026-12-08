@@ -300,7 +300,7 @@ export function ExplainableMatching() {
           <div>
             <div className="caption-3 flex items-center gap-2 text-indigo-400">
               <Sparkle className="h-4 w-4" weight="duotone" />
-              <span>Explainable smart matching</span>
+              <span>Explainable 0–100 matching (no black box)</span>
             </div>
             <p className="caption-5 mt-1 text-[var(--text-secondary)]">
               {matches?.message}
