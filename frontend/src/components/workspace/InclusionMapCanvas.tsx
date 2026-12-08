@@ -4,6 +4,7 @@ import { useState } from "react";
 import GoogleInclusionMap from "./GoogleInclusionMap";
 import RealInclusionLeafletMap from "./RealInclusionLeafletMap";
 import {
+  BasemapStyle,
   CommunityResponse,
   ConnectionGapItem,
   MyMembershipResponse,
@@ -11,10 +12,18 @@ import {
 
 interface InclusionMapCanvasProps {
   isLight: boolean;
+  basemapStyle?: BasemapStyle;
   gaps: ConnectionGapItem[];
   communities: CommunityResponse[];
   memberships: MyMembershipResponse[];
   layerFilter: "all" | "gaps" | "joined";
+  focusCoords?: [number, number] | null;
+  dropPinMode?: boolean;
+  droppedPin?: [number, number] | null;
+  onDropPin?: (coords: [number, number]) => void;
+  recenterNonce?: number;
+  joinLabel?: string;
+  leaveLabel?: string;
   onToggleJoin: (communityId: number, joined: boolean) => void;
 }
 
@@ -38,7 +47,12 @@ export default function InclusionMapCanvas(props: InclusionMapCanvasProps) {
   if (useGoogle) {
     return (
       <GoogleInclusionMap
-        {...props}
+        isLight={props.isLight}
+        gaps={props.gaps}
+        communities={props.communities}
+        memberships={props.memberships}
+        layerFilter={props.layerFilter}
+        onToggleJoin={props.onToggleJoin}
         apiKey={googleKey}
         onAuthFailure={() => setGoogleFailed(true)}
       />
