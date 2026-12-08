@@ -143,6 +143,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [comfortRead]);
 
   useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  useEffect(() => {
     invisibleApi.checkBackendHealth().then(setBackendHealth);
   }, []);
 
@@ -205,17 +209,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (invisibleApi.getMode() === "live" && invisibleApi.getToken()) {
-      (async () => {
-        try {
-          await refreshAll();
-          setSessionMode("live");
-          setIsAuthenticated(true);
-        } catch {
-          invisibleApi.logout();
-          setSessionMode("demo");
-          setIsAuthenticated(false);
-        }
-      })();
+      setSessionMode("live");
+      setIsAuthenticated(true);
+      refreshAll().catch(() => {
+        invisibleApi.logout();
+        setSessionMode("demo");
+        setIsAuthenticated(false);
+      });
     }
   }, [refreshAll]);
 
@@ -261,18 +261,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const handlePerspectiveChange = useCallback((next: ViewPerspective) => {
     setPerspective(next);
-    setActiveTab((prev) => {
-      if (next === "organizer") {
-        if (prev === "matching" || prev === "checkin" || prev === "privacy") {
-          return "overview";
-        }
-        return prev;
-      }
-      if (prev === "radar" || prev === "impact") {
-        return "overview";
-      }
-      return prev;
-    });
+    if (next === "organizer") {
+      setActiveTab((prev) =>
+        prev === "matching" || prev === "checkin" ? "radar" : prev
+      );
+    } else {
+      setActiveTab((prev) => (prev === "radar" ? "matching" : prev));
+    }
   }, []);
 
   return (
