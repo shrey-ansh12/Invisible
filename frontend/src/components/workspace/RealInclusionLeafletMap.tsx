@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import type LType from "leaflet";
 import { jitterCoords, resolveCityCoords } from "@/lib/city-coords";
 import {
+  BasemapStyle,
   CommunityResponse,
   ConnectionGapItem,
   MyMembershipResponse,
@@ -12,92 +13,116 @@ import {
 
 interface RealInclusionLeafletMapProps {
   isLight: boolean;
+  basemapStyle?: BasemapStyle;
   gaps: ConnectionGapItem[];
   communities: CommunityResponse[];
   memberships: MyMembershipResponse[];
   layerFilter: "all" | "gaps" | "joined";
+  focusCoords?: [number, number] | null;
+  dropPinMode?: boolean;
+  droppedPin?: [number, number] | null;
+  onDropPin?: (coords: [number, number]) => void;
+  recenterNonce?: number;
+  joinLabel?: string;
+  leaveLabel?: string;
   onToggleJoin: (communityId: number, joined: boolean) => void;
 }
 
-function getTileConfig(isLight: boolean): { url: string; attribution: string } {
-  const provider = (
-    process.env.NEXT_PUBLIC_MAP_PROVIDER || "carto"
-  ).toLowerCase();
-  const apiKey = (process.env.NEXT_PUBLIC_LEAFLET_API_KEY || "").trim();
-  const customUrl = (process.env.NEXT_PUBLIC_LEAFLET_TILE_URL || "").trim();
+const ESRI_BASE = "https://server.arcgisonline.com/ArcGIS/rest/services";
 
-  if (customUrl && apiKey) {
-    return {
-      url: customUrl.replace("{apiKey}", encodeURIComponent(apiKey)),
+function getTileLayerSpecs(
+  basemapStyle: BasemapStyle | undefined,
+  isLight: boolean
+): Array<{ urls: string[]; attribution: string }> {
+  const effective: BasemapStyle = basemapStyle || (isLight ? "light" : "dark");
+
+  if (effective === "esri") {
+    return [
+      {
+        urls: [`${ESRI_BASE}/World_Street_Map/MapServer/tile/{z}/{y}/{x}`],
+        attribution: "Tiles &copy; Esri ArcGIS World Street Map",
+      },
+    ];
+  }
+  if (effective === "light") {
+    return [
+      {
+        urls: [
+          `${ESRI_BASE}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+          `${ESRI_BASE}/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}`,
+        ],
+        attribution: "Tiles &copy; Esri Light Gray Base + Reference",
+      },
+    ];
+  }
+  if (effective === "dark") {
+    return [
+      {
+        urls: [
+          `${ESRI_BASE}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`,
+          `${ESRI_BASE}/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}`,
+        ],
+        attribution: "Tiles &copy; Esri Dark Gray Base + Reference",
+      },
+    ];
+  }
+  if (effective === "satellite") {
+    return [
+      {
+        urls: [`${ESRI_BASE}/World_Imagery/MapServer/tile/{z}/{y}/{x}`],
+        attribution: "Tiles &copy; Esri World Imagery",
+      },
+    ];
+  }
+  return [
+    {
+      urls: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
       attribution: "&copy; OpenStreetMap contributors",
-    };
-  }
-
-  if (apiKey) {
-    if (provider === "maptiler") {
-      const style = isLight ? "streets-v2-light" : "streets-v2-dark";
-      return {
-        url: `https://api.maptiler.com/maps/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(
-          apiKey
-        )}`,
-        attribution: "&copy; MapTiler &copy; OpenStreetMap contributors",
-      };
-    }
-    if (provider === "geoapify") {
-      const style = isLight ? "positron" : "dark-matter";
-      return {
-        url: `https://maps.geoapify.com/v1/tile/${style}/{z}/{x}/{y}.png?apiKey=${encodeURIComponent(
-          apiKey
-        )}`,
-        attribution: "&copy; Geoapify &copy; OpenStreetMap contributors",
-      };
-    }
-    if (provider === "stadia") {
-      const style = isLight ? "alidade_smooth" : "alidade_smooth_dark";
-      return {
-        url: `https://tiles.stadiamaps.com/tiles/${style}/{z}/{x}/{y}{r}.png?api_key=${encodeURIComponent(
-          apiKey
-        )}`,
-        attribution: "&copy; Stadia Maps &copy; OpenStreetMap contributors",
-      };
-    }
-    if (provider === "mapbox") {
-      const style = isLight ? "light-v11" : "dark-v11";
-      return {
-        url: `https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/{z}/{x}/{y}?access_token=${encodeURIComponent(
-          apiKey
-        )}`,
-        attribution: "&copy; Mapbox &copy; OpenStreetMap contributors",
-      };
-    }
-  }
-
-  return {
-    url: isLight
-      ? "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-      : "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-    attribution: "&copy; OpenStreetMap &copy; CARTO",
-  };
+    },
+  ];
 }
 
 export default function RealInclusionLeafletMap({
   isLight,
+  basemapStyle = "esri",
   gaps,
   communities,
   memberships,
   layerFilter,
+  focusCoords = null,
+  dropPinMode = false,
+  droppedPin = null,
+  onDropPin,
+  recenterNonce = 0,
+  joinLabel = "Join community",
+  leaveLabel = "Leave community",
   onToggleJoin,
 }: RealInclusionLeafletMapProps) {
   const mapElRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<LType.Map | null>(null);
-  const tileLayerRef = useRef<LType.TileLayer | null>(null);
+  const tileGroupRef = useRef<LType.LayerGroup | null>(null);
   const overlayLayerRef = useRef<LType.LayerGroup | null>(null);
+  const dropLayerRef = useRef<LType.LayerGroup | null>(null);
+  const lastBoundsRef = useRef<LType.LatLngBoundsExpression | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [cursorCoords, setCursorCoords] = useState<[number, number] | null>(
+    null
+  );
 
   const onToggleJoinRef = useRef(onToggleJoin);
   useEffect(() => {
     onToggleJoinRef.current = onToggleJoin;
   }, [onToggleJoin]);
+
+  const onDropPinRef = useRef(onDropPin);
+  useEffect(() => {
+    onDropPinRef.current = onDropPin;
+  }, [onDropPin]);
+
+  const dropPinModeRef = useRef(dropPinMode);
+  useEffect(() => {
+    dropPinModeRef.current = dropPinMode;
+  }, [dropPinMode]);
 
   useEffect(() => {
     let active = true;
@@ -109,25 +134,37 @@ export default function RealInclusionLeafletMap({
       if (!active || !mapElRef.current) return;
 
       const map = L.map(mapElRef.current, {
-        center: [38.0, 22.0],
-        zoom: 2,
+        center: [48.144, 11.576],
+        zoom: 4,
         minZoom: 2,
         worldCopyJump: true,
         zoomControl: true,
       });
 
-      const tileConfig = getTileConfig(isLight);
-
-      const tiles = L.tileLayer(tileConfig.url, {
-        attribution: tileConfig.attribution,
-        maxZoom: 18,
-      }).addTo(map);
-
+      const tileGroup = L.layerGroup().addTo(map);
       const overlays = L.layerGroup().addTo(map);
+      const dropGroup = L.layerGroup().addTo(map);
+
+      map.on("mousemove", (ev: LType.LeafletMouseEvent) => {
+        setCursorCoords([
+          Number(ev.latlng.lat.toFixed(4)),
+          Number(ev.latlng.lng.toFixed(4)),
+        ]);
+      });
+
+      map.on("click", (ev: LType.LeafletMouseEvent) => {
+        if (dropPinModeRef.current && onDropPinRef.current) {
+          onDropPinRef.current([
+            Number(ev.latlng.lat.toFixed(4)),
+            Number(ev.latlng.lng.toFixed(4)),
+          ]);
+        }
+      });
 
       mapInstanceRef.current = map;
-      tileLayerRef.current = tiles;
+      tileGroupRef.current = tileGroup;
       overlayLayerRef.current = overlays;
+      dropLayerRef.current = dropGroup;
       setMapReady(true);
     })();
 
@@ -135,29 +172,73 @@ export default function RealInclusionLeafletMap({
       active = false;
       mapInstanceRef.current?.remove();
       mapInstanceRef.current = null;
-      tileLayerRef.current = null;
+      tileGroupRef.current = null;
       overlayLayerRef.current = null;
+      dropLayerRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (!mapReady || !mapInstanceRef.current) return;
+    if (!mapReady || !tileGroupRef.current || !mapInstanceRef.current) return;
     (async () => {
       const L = (await import("leaflet")).default;
-      const map = mapInstanceRef.current;
-      if (!map) return;
+      const tileGroup = tileGroupRef.current;
+      if (!tileGroup) return;
 
-      if (tileLayerRef.current) {
-        map.removeLayer(tileLayerRef.current);
+      tileGroup.clearLayers();
+      const specs = getTileLayerSpecs(basemapStyle, isLight);
+      for (const spec of specs) {
+        for (const u of spec.urls) {
+          L.tileLayer(u, {
+            attribution: spec.attribution,
+            maxZoom: 18,
+          }).addTo(tileGroup);
+        }
       }
-      const tileConfig = getTileConfig(isLight);
-      tileLayerRef.current = L.tileLayer(tileConfig.url, {
-        attribution: tileConfig.attribution,
-        maxZoom: 18,
-      }).addTo(map);
     })();
-  }, [isLight, mapReady]);
+  }, [basemapStyle, isLight, mapReady]);
+
+  useEffect(() => {
+    if (!mapReady || !mapInstanceRef.current || !focusCoords) return;
+    mapInstanceRef.current.flyTo(focusCoords, 12, { duration: 0.75 });
+  }, [focusCoords, mapReady]);
+
+  useEffect(() => {
+    if (!mapReady || !mapInstanceRef.current || recenterNonce === 0) return;
+    if (lastBoundsRef.current) {
+      mapInstanceRef.current.fitBounds(lastBoundsRef.current, {
+        padding: [44, 44],
+        maxZoom: 12,
+      });
+    } else {
+      mapInstanceRef.current.flyTo([48.144, 11.576], 4, { duration: 0.6 });
+    }
+  }, [recenterNonce, mapReady]);
+
+  useEffect(() => {
+    if (!mapReady || !dropLayerRef.current) return;
+    (async () => {
+      const L = (await import("leaflet")).default;
+      const dropGroup = dropLayerRef.current;
+      if (!dropGroup) return;
+      dropGroup.clearLayers();
+      if (!droppedPin) return;
+
+      const pin = L.circleMarker(droppedPin, {
+        radius: 10,
+        color: "#ffffff",
+        weight: 2.5,
+        fillColor: isLight ? "#c45538" : "#e07a5f",
+        fillOpacity: 0.95,
+      });
+      pin.bindPopup(
+        `<div style="padding:4px;font-size:12px;"><strong>Custom Check-in Signal</strong><div>${droppedPin[0].toFixed(
+          4
+        )}, ${droppedPin[1].toFixed(4)}</div></div>`
+      );
+      pin.addTo(dropGroup);
+    })();
+  }, [droppedPin, mapReady]);
 
   useEffect(() => {
     if (!mapReady || !overlayLayerRef.current || !mapInstanceRef.current) return;
@@ -178,13 +259,17 @@ export default function RealInclusionLeafletMap({
           const gap = gaps[idx];
           const base = await resolveCityCoords(gap.city);
           if (!base || cancelled) continue;
-          const pos = jitterCoords(base, idx + 1, 0.035);
+          const pos = jitterCoords(base, idx + 1, 0.032);
           bounds.push(pos);
 
           const color = gap.unmet_gap
             ? gap.demand_level === "very_high"
               ? "#e11d48"
+              : isLight
+              ? "#a67c20"
               : "#e9c46a"
+            : isLight
+            ? "#c45538"
             : "#e07a5f";
           const radius =
             gap.demand_level === "very_high"
@@ -203,10 +288,10 @@ export default function RealInclusionLeafletMap({
 
           circle.bindPopup(
             `<div style="min-width:190px;padding:4px;">
-              <div style="font-size:11px;font-weight:600;color:${color};text-transform:uppercase;">K anonymous gap · ${gap.city}</div>
+              <div style="font-size:11px;font-weight:600;color:${color};text-transform:uppercase;">K-anonymous · ${gap.city}</div>
               <div style="font-size:14px;font-weight:600;margin-top:4px;">${gap.category}</div>
-              <div style="font-size:12px;opacity:0.85;margin-top:4px;">Demand: <strong>${gap.demand_band}</strong></div>
-              <div style="font-size:12px;opacity:0.85;">Active groups: <strong>${gap.active_communities_available}</strong></div>
+              <div style="font-size:12px;opacity:0.85;margin-top:4px;">Band: <strong>${gap.demand_band}</strong></div>
+              <div style="font-size:12px;opacity:0.85;">Active: <strong>${gap.active_communities_available}</strong></div>
             </div>`
           );
           circle.addTo(group);
@@ -222,10 +307,16 @@ export default function RealInclusionLeafletMap({
 
           const base = await resolveCityCoords(comm.city);
           if (!base || cancelled) continue;
-          const pos = jitterCoords(base, idx + 12, 0.025);
+          const pos = jitterCoords(base, idx + 12, 0.024);
           bounds.push(pos);
 
-          const pinColor = isJoined ? "#81b29a" : "#e07a5f";
+          const pinColor = isJoined
+            ? isLight
+              ? "#2e6f56"
+              : "#81b29a"
+            : isLight
+            ? "#c45538"
+            : "#e07a5f";
           const marker = L.circleMarker(pos, {
             radius: isJoined ? 9 : 7,
             color: "#ffffff",
@@ -239,15 +330,15 @@ export default function RealInclusionLeafletMap({
           popupEl.style.padding = "4px";
           popupEl.innerHTML = `
             <div style="font-size:11px;font-weight:600;color:${pinColor};">
-              ${isJoined ? "Joined community" : "Active community"} · ${comm.city}
+              ${comm.city}
             </div>
             <div style="font-size:14px;font-weight:600;margin-top:4px;">${comm.name}</div>
-            <div style="font-size:12px;opacity:0.8;margin-top:4px;">${comm.category || "Community circle"}</div>
+            <div style="font-size:12px;opacity:0.8;margin-top:4px;">${comm.category || ""}</div>
           `;
 
           const btn = document.createElement("button");
           btn.type = "button";
-          btn.textContent = isJoined ? "Leave community" : "Join community";
+          btn.textContent = isJoined ? leaveLabel : joinLabel;
           btn.style.marginTop = "10px";
           btn.style.padding = "6px 10px";
           btn.style.borderRadius = "8px";
@@ -255,8 +346,16 @@ export default function RealInclusionLeafletMap({
           btn.style.cursor = "pointer";
           btn.style.fontSize = "12px";
           btn.style.fontWeight = "600";
-          btn.style.background = isJoined ? "#313131" : "#14b8a6";
-          btn.style.color = isJoined ? "#ffffff" : "#000000";
+          btn.style.background = isJoined
+            ? "#33302a"
+            : isLight
+            ? "#c45538"
+            : "#e07a5f";
+          btn.style.color = isJoined
+            ? "#ffffff"
+            : isLight
+            ? "#ffffff"
+            : "#000000";
           btn.onclick = () => {
             onToggleJoinRef.current(comm.id, isJoined);
             marker.closePopup();
@@ -268,19 +367,39 @@ export default function RealInclusionLeafletMap({
         }
       }
 
-      if (bounds.length > 0) {
-        map.fitBounds(bounds, { padding: [44, 44], maxZoom: 6 });
+      if (bounds.length > 0 && !focusCoords) {
+        lastBoundsRef.current = bounds;
+        map.fitBounds(bounds, { padding: [44, 44], maxZoom: 12 });
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [mapReady, gaps, communities, memberships, layerFilter]);
+  }, [
+    isLight,
+    mapReady,
+    gaps,
+    communities,
+    memberships,
+    layerFilter,
+    focusCoords,
+    joinLabel,
+    leaveLabel,
+  ]);
 
   return (
-    <div className="relative h-[440px] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)]">
+    <div
+      className={`relative h-[500px] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)] ${
+        dropPinMode ? "cursor-crosshair" : ""
+      }`}
+    >
       <div ref={mapElRef} className="h-full w-full" />
+      <div className="pointer-events-none absolute bottom-3 left-3 z-[500] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/85 px-2.5 py-1 font-mono text-xs text-[var(--text-secondary)]">
+        {cursorCoords
+          ? `${cursorCoords[0].toFixed(4)}° N, ${cursorCoords[1].toFixed(4)}° E`
+          : "Drag to pan · Scroll to zoom"}
+      </div>
     </div>
   );
 }
