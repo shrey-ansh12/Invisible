@@ -34,57 +34,6 @@ html.light-theme {
   --hero-grad-end: #5c584f;
 }
 
-/* Warm Editorial Sanctuary semantic palette overrides */
-.text-teal-400 {
-  color: var(--accent-teal);
-}
-.text-emerald-400 {
-  color: var(--accent-emerald);
-}
-.text-indigo-400 {
-  color: var(--accent-indigo);
-}
-.text-amber-400 {
-  color: var(--accent-amber);
-}
-.text-rose-400 {
-  color: var(--accent-coral);
-}
-
-.bg-teal-500,
-.bg-teal-400 {
-  background-color: var(--accent-teal);
-}
-.hover\:bg-teal-400:hover {
-  background-color: #ea8c73;
-}
-html.light-theme .hover\:bg-teal-400:hover {
-  background-color: #ad462b;
-}
-
-.bg-emerald-500,
-.bg-emerald-400 {
-  background-color: var(--accent-emerald);
-}
-.hover\:bg-emerald-400:hover {
-  background-color: #93bfa9;
-}
-html.light-theme .hover\:bg-emerald-400:hover {
-  background-color: #245a45;
-}
-
-.bg-indigo-500,
-.bg-indigo-400 {
-  background-color: var(--accent-indigo);
-}
-
-html.light-theme .bg-teal-500.text-black,
-html.light-theme .bg-teal-400.text-black,
-html.light-theme .bg-emerald-500.text-black,
-html.light-theme .bg-emerald-400.text-black {
-  color: #ffffff;
-}
-
 html.comfort-read {
   font-size: 18px;
 }
@@ -297,4 +246,78 @@ select:focus-visible {
 .leaflet-popup-close-button {
   color: var(--text-secondary) !important;
 }
+
+/* Warm Earth & Terracotta / Sage accent remapping (invisible-blush palette) */
+.text-teal-400,
+.text-teal-300 {
+  color: var(--accent-teal) !important;
+}
+.bg-teal-500,
+.bg-teal-400 {
+  background-color: var(--accent-teal) !important;
+}
+.hover\:bg-teal-400:hover {
+  background-color: #ea8c73 !important;
+}
+html.light-theme .hover\:bg-teal-400:hover {
+  background-color: #ad462b !important;
+}
+.border-teal-400,
+.border-teal-500\/40 {
+  border-color: var(--accent-teal) !important;
+}
+
+.text-emerald-400 {
+  color: var(--accent-emerald) !important;
+}
+.bg-emerald-500,
+.bg-emerald-400 {
+  background-color: var(--accent-emerald) !important;
+}
+.hover\:bg-emerald-400:hover {
+  background-color: #93bfa9 !important;
+}
+html.light-theme .hover\:bg-emerald-400:hover {
+  background-color: #245a45 !important;
+}
+.border-emerald-500\/30 {
+  border-color: color-mix(in srgb, var(--accent-emerald) 35%, transparent) !important;
+}
+
+.text-indigo-400 {
+  color: var(--accent-indigo) !important;
+}
+.border-indigo-500\/40 {
+  border-color: color-mix(in srgb, var(--accent-indigo) 40%, transparent) !important;
+}
+
+.text-amber-400,
+.text-amber-500,
+.text-amber-300 {
+  color: var(--accent-amber) !important;
+}
+.bg-amber-400 {
+  background-color: var(--accent-amber) !important;
+}
+.border-amber-500\/40,
+.border-amber-400 {
+  border-color: var(--accent-amber) !important;
+}
+
+.text-rose-400 {
+  color: var(--accent-coral) !important;
+}
+.bg-rose-500 {
+  background-color: var(--accent-coral) !important;
+}
+.border-rose-500\/40 {
+  border-color: color-mix(in srgb, var(--accent-coral) 40%, transparent) !important;
+}
+
+html.light-theme .bg-teal-500.text-black,
+html.light-theme .bg-emerald-500.text-black,
+html.light-theme .bg-rose-500.text-black {
+  color: #ffffff !important;
+}
+
 
