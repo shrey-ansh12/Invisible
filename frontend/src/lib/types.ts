@@ -307,7 +307,49 @@ export interface ImpactSummaryResponse {
   methodology_note: string;
 }
 
-export type AppLocale = "en" | "de" | "hi" | "es";
+export type BasemapStyle = "esri" | "light" | "dark" | "satellite" | "osm";
+
+export type AppLocale =
+  | "en"
+  | "de"
+  | "hi"
+  | "es"
+  | "tr"
+  | "uk"
+  | "fr"
+  | "it"
+  | "pt"
+  | "nl"
+  | "pl"
+  | "ro"
+  | "el"
+  | "cs"
+  | "sv"
+  | "hu"
+  | "bg"
+  | "da"
+  | "fi"
+  | "sk"
+  | "hr"
+  | "lt"
+  | "sl"
+  | "lv"
+  | "et"
+  | "ga"
+  | "mt"
+  | "no"
+  | "is"
+  | "sq"
+  | "sr"
+  | "bs"
+  | "mk"
+  | "be"
+  | "ca"
+  | "eu"
+  | "gl"
+  | "cy"
+  | "ru"
+  | "lb";
 export type ViewPerspective = "individual" | "organizer";
 export type WorkspaceTab =
   | "overview"
