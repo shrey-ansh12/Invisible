@@ -1,37 +1,88 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #000000;
-  --bg-surface: #181818;
-  --bg-elevated: #1f1f1f;
-  --bg-muted: #272727;
-  --border-subtle: #313131;
-  --text-primary: #ffffff;
-  --text-secondary: #9b9b9b;
-  --accent-teal: #14b8a6;
-  --accent-emerald: #22c55e;
-  --accent-indigo: #6366f1;
-  --accent-amber: #f59e0b;
-  --accent-coral: #f43f5e;
-  --hero-grad-start: #ffffff;
-  --hero-grad-end: #9b9b9b;
+  --bg-canvas: #0e0d0b;
+  --bg-surface: #181714;
+  --bg-elevated: #22201c;
+  --bg-muted: #2d2a25;
+  --border-subtle: #33302a;
+  --text-primary: #f4f1ea;
+  --text-secondary: #a39e93;
+  --accent-teal: #e07a5f;
+  --accent-emerald: #81b29a;
+  --accent-indigo: #d4a373;
+  --accent-amber: #e9c46a;
+  --accent-coral: #f87171;
+  --hero-grad-start: #f4f1ea;
+  --hero-grad-end: #a39e93;
 }
 
 html.light-theme {
-  --bg-canvas: #ffffff;
-  --bg-surface: #f4f4f5;
-  --bg-elevated: #e4e4e7;
-  --bg-muted: #d4d4d8;
-  --border-subtle: #d4d4d8;
-  --text-primary: #000000;
-  --text-secondary: #52525b;
-  --accent-teal: #0d9488;
-  --accent-emerald: #16a34a;
-  --accent-indigo: #4f46e5;
-  --accent-amber: #d97706;
-  --accent-coral: #e11d48;
-  --hero-grad-start: #000000;
-  --hero-grad-end: #666666;
+  --bg-canvas: #f3efe6;
+  --bg-surface: #faf8f4;
+  --bg-elevated: #eae4d8;
+  --bg-muted: #dfd8c9;
+  --border-subtle: #d6cfc0;
+  --text-primary: #1c1b17;
+  --text-secondary: #5c584f;
+  --accent-teal: #c45538;
+  --accent-emerald: #2e6f56;
+  --accent-indigo: #8c5e3c;
+  --accent-amber: #a67c20;
+  --accent-coral: #be123c;
+  --hero-grad-start: #1c1b17;
+  --hero-grad-end: #5c584f;
+}
+
+/* Warm Editorial Sanctuary semantic palette overrides */
+.text-teal-400 {
+  color: var(--accent-teal);
+}
+.text-emerald-400 {
+  color: var(--accent-emerald);
+}
+.text-indigo-400 {
+  color: var(--accent-indigo);
+}
+.text-amber-400 {
+  color: var(--accent-amber);
+}
+.text-rose-400 {
+  color: var(--accent-coral);
+}
+
+.bg-teal-500,
+.bg-teal-400 {
+  background-color: var(--accent-teal);
+}
+.hover\:bg-teal-400:hover {
+  background-color: #ea8c73;
+}
+html.light-theme .hover\:bg-teal-400:hover {
+  background-color: #ad462b;
+}
+
+.bg-emerald-500,
+.bg-emerald-400 {
+  background-color: var(--accent-emerald);
+}
+.hover\:bg-emerald-400:hover {
+  background-color: #93bfa9;
+}
+html.light-theme .hover\:bg-emerald-400:hover {
+  background-color: #245a45;
+}
+
+.bg-indigo-500,
+.bg-indigo-400 {
+  background-color: var(--accent-indigo);
+}
+
+html.light-theme .bg-teal-500.text-black,
+html.light-theme .bg-teal-400.text-black,
+html.light-theme .bg-emerald-500.text-black,
+html.light-theme .bg-emerald-400.text-black {
+  color: #ffffff;
 }
 
 html.comfort-read {

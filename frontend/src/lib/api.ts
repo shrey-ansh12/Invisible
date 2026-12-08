@@ -291,6 +291,43 @@ class InvisibleApiClient {
     });
   }
 
+  async fulfillSupportRequest(
+    requestId: number,
+    fulfillmentNote: string,
+    fulfilledCommunityId?: number | null
+  ): Promise<void> {
+    if (this.mode === "demo") {
+      const target = this.demoState.supportRequests.find((r) => r.id === requestId);
+      if (!target) {
+        throw new Error("Support request not found");
+      }
+      this.demoState.supportRequests = this.demoState.supportRequests.map((req) =>
+        req.id === requestId
+          ? {
+              ...req,
+              status: "fulfilled",
+              fulfillment_note: fulfillmentNote,
+              user_confirmed_fulfillment: false,
+            }
+          : req
+      );
+      this.demoState.impactSummary.fulfilled_requests.open_support_requests =
+        Math.max(
+          0,
+          this.demoState.impactSummary.fulfilled_requests.open_support_requests - 1
+        );
+      this.demoState.impactSummary.fulfilled_requests.pending_confirmation_fulfilled_requests += 1;
+      return;
+    }
+    await this.request(`/impact/support-requests/${requestId}/fulfill`, {
+      method: "POST",
+      body: JSON.stringify({
+        fulfillment_note: fulfillmentNote,
+        fulfilled_community_id: fulfilledCommunityId || null,
+      }),
+    });
+  }
+
   async getCommunities(): Promise<CommunityResponse[]> {
     if (this.mode === "demo") return [...this.demoState.communities];
     return this.request<CommunityResponse[]>("/communities/", {}, false);

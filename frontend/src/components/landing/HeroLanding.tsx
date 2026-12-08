@@ -5,8 +5,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
   Broadcast,
-  CheckCircle,
-  Compass,
   LockKey,
   ShieldCheck,
   Sparkle,
@@ -15,6 +13,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
+import { InvisibleBrandMark } from "@/components/ui/InvisibleBrandMark";
 import { TypewriterText } from "@/components/ui/TypewriterText";
 import { TaglineReveal } from "./TaglineReveal";
 
@@ -22,21 +21,21 @@ const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 const BENEFITS = [
   {
-    title: "Stay private until you feel ready",
+    title: "Critical thinking",
     detail:
-      "Every check in and support request starts hidden from public view, with zero behavioral profiling or scoring.",
-    icon: LockKey,
-  },
-  {
-    title: "Understand every group suggestion",
-    detail:
-      "See the exact shared interests, city, and weekly time slots behind every recommendation before you join.",
+      "Users see why every community is suggested before deciding for themselves.",
     icon: Sparkle,
   },
   {
-    title: "Help your city spot missing support",
+    title: "Control",
     detail:
-      "Anonymous group counts reveal where newcomers or seniors lack local circles without exposing any individual.",
+      "Matching and insights stay off by default. Withdraw consent, export, or delete anytime.",
+    icon: LockKey,
+  },
+  {
+    title: "Real connection and inclusion",
+    detail:
+      "Four languages, accessible reading modes, and anonymous gap radar when no group exists yet.",
     icon: Broadcast,
   },
 ];
@@ -44,21 +43,27 @@ const BENEFITS = [
 const HOW_IT_WORKS = [
   {
     step: "01",
-    title: "Check in quietly",
+    title: "Check in privately",
     description:
-      "Note your interests, preferred days, or support needs privately without building a public social profile.",
+      "Note your support need, interests, and preferred days without building a public profile.",
   },
   {
     step: "02",
     title: "Choose what you share",
     description:
-      "Matching and community insights stay off until you switch them on, and you can withdraw consent anytime.",
+      "Matching stays off until you switch it on, and support requests default to anonymous.",
   },
   {
     step: "03",
-    title: "Meet and confirm real connection",
+    title: "Join a circle",
     description:
-      "Join a local study circle, language tandem, or digital helpdesk and confirm attendance when it helped.",
+      "See the exact reasons for each community match, then join when it feels right.",
+  },
+  {
+    step: "04",
+    title: "Meet and confirm",
+    description:
+      "Connect with real people in your city and confirm attendance only when it helped.",
   },
 ];
 
@@ -85,7 +90,7 @@ const FAQS = [
   },
   {
     q: "Who is INVISIBLE designed for?",
-    a: "International students moving abroad, senior citizens learning digital tools, remote workers, and local organizers.",
+    a: "International students, senior citizens learning digital tools, remote workers, and anyone with an unmet support need.",
   },
 ];
 
@@ -150,7 +155,7 @@ export function HeroLanding() {
       id="main-content"
       className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-6 pb-20 sm:px-8"
     >
-      {/* 1. HERO (AIRY SINGLE-FOCUS ABOVE THE FOLD OVER 3D GLOBE) */}
+      {/* 1. HERO */}
       <section className="flex min-h-[78vh] flex-col justify-center py-24">
         <motion.div
           initial={{ opacity: 0, y: 24 }}
@@ -172,21 +177,7 @@ export function HeroLanding() {
             />
           </h1>
 
-          <p className="caption-2 mt-6 min-h-6 text-teal-400">
-            <TypewriterText
-              phrases={[
-                "Built for international students arriving in a new city",
-                "Built for senior citizens learning digital tools",
-                "Built for remote workers seeking real circles",
-                "Built for cities spotting unmet support gaps",
-              ]}
-              typingSpeedMs={36}
-              deletingSpeedMs={20}
-              pauseMs={2100}
-            />
-          </p>
-
-          <p className="body-3 mt-4 max-w-[680px] text-[var(--text-secondary)]">
+          <p className="body-3 mt-6 max-w-[680px] text-[var(--text-secondary)]">
             {dict.heroSubtitle}
           </p>
 
@@ -208,7 +199,7 @@ export function HeroLanding() {
         </motion.div>
       </section>
 
-      {/* 2. PROBLEM TO SOLUTION */}
+      {/* 2. NEED-FIRST APPROACH */}
       <motion.section
         initial={{ opacity: 0, y: 32 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -218,36 +209,34 @@ export function HeroLanding() {
       >
         <div className="grid gap-8 lg:grid-cols-2">
           <article className="surface-card rounded-2xl p-8">
-            <p className="caption-3 uppercase tracking-wider text-amber-400">
+            <p className="caption-4 text-[var(--text-secondary)]">
               The problem
             </p>
             <h2 className="heading-5 mt-3 text-[var(--text-primary)]">
-              Social apps demand public exposure
+              Social apps demand public exposure first
             </h2>
             <p className="body-3 mt-4 text-[var(--text-secondary)]">
-              When a student moves to a new country, or an older neighbor needs
-              digital help, public feeds feel intimidating. People stay quiet
-              rather than broadcast personal vulnerability.
+              Anyone who needs help, anywhere, should be able to reach a
+              community that can genuinely help—without guessing which group to
+              join or broadcasting personal vulnerability on public feeds.
             </p>
           </article>
 
           <article className="surface-card rounded-2xl p-8">
-            <p className="caption-3 uppercase tracking-wider text-emerald-400">
-              The solution
-            </p>
+            <p className="caption-4 text-teal-400">Our approach</p>
             <h2 className="heading-5 mt-3 text-[var(--text-primary)]">
-              Quiet personal support with anonymous city maps
+              We start from the need, not the group
             </h2>
             <p className="body-3 mt-4 text-[var(--text-secondary)]">
-              INVISIBLE keeps individual check ins private while helping
-              universities, cities, and community organizers see where local
-              circles are missing.
+              INVISIBLE takes a private need, explains every matching circle,
+              and uses K anonymous gap radar so organizers can launch missing
+              groups when no community exists yet.
             </p>
           </article>
         </div>
       </motion.section>
 
-      {/* 3. BENEFITS (3 FOCUSED OUTCOMES) */}
+      {/* 3. CORE DESIGN PILLARS */}
       <motion.section
         initial={{ opacity: 0, y: 32 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -256,7 +245,7 @@ export function HeroLanding() {
         className="py-24"
       >
         <h2 className="heading-3 max-w-[680px] text-[var(--text-primary)]">
-          Designed for trust across ages, cultures, and languages
+          Thoughtful technology built around human dignity
         </h2>
         <div className="mt-12 grid gap-8 lg:grid-cols-3">
           {BENEFITS.map((item) => {
@@ -281,7 +270,7 @@ export function HeroLanding() {
       {/* 4. MANDATORY WORD-BY-WORD TAGLINE REVEAL */}
       <TaglineReveal />
 
-      {/* 5. HOW IT WORKS (3 STEPS) */}
+      {/* 5. HOW IT WORKS (4 STEPS FROM PPT) */}
       <motion.section
         initial={{ opacity: 0, y: 32 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -290,11 +279,11 @@ export function HeroLanding() {
         className="py-24"
       >
         <h2 className="heading-3 max-w-[680px] text-[var(--text-primary)]">
-          How quiet signals turn into real belonging
+          Four steps from private need to real connection
         </h2>
-        <div className="mt-12 grid gap-8 md:grid-cols-3">
+        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {HOW_IT_WORKS.map((item) => (
-            <article key={item.step} className="surface-card rounded-2xl p-8">
+            <article key={item.step} className="surface-card rounded-2xl p-6">
               <span className="caption-3 font-mono text-teal-400">
                 {item.step}
               </span>
@@ -309,61 +298,7 @@ export function HeroLanding() {
         </div>
       </motion.section>
 
-      {/* 6. STORY PROOF & PRIVACY GUARANTEES */}
-      <motion.section
-        initial={{ opacity: 0, y: 32 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.7, ease: BASE_EASE }}
-        className="py-24"
-      >
-        <div className="grid gap-8 lg:grid-cols-2">
-          <article className="surface-card rounded-2xl p-8">
-            <p className="caption-3 uppercase tracking-wider text-teal-400">
-              Real world scenario
-            </p>
-            <h2 className="heading-5 mt-3 text-[var(--text-primary)]">
-              From arriving alone in Munich to finding a weekly study table
-            </h2>
-            <p className="body-3 mt-4 text-[var(--text-secondary)]">
-              A student moving from India to Germany knows nobody on campus.
-              They save a private check in, turn on interest matching, join a
-              small study group that fits Tuesday evenings, and help their
-              university see where newcomer welcome pods are needed.
-            </p>
-          </article>
-
-          <article className="surface-card rounded-2xl p-8">
-            <p className="caption-3 uppercase tracking-wider text-indigo-400">
-              Built in safeguards
-            </p>
-            <h2 className="heading-5 mt-3 text-[var(--text-primary)]">
-              Privacy protections you can inspect and revoke
-            </h2>
-            <ul className="mt-6 space-y-4">
-              {[
-                "Optional matching and community insights default to off",
-                "Minimum group size of 5 suppresses small cohorts on maps",
-                "Every consent change is recorded in your personal audit log",
-                "Download your data or delete your account anytime",
-              ].map((fact) => (
-                <li
-                  key={fact}
-                  className="body-6 flex items-start gap-3 text-[var(--text-secondary)]"
-                >
-                  <CheckCircle
-                    className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
-                    weight="fill"
-                  />
-                  <span>{fact}</span>
-                </li>
-              ))}
-            </ul>
-          </article>
-        </div>
-      </motion.section>
-
-      {/* 7. FAQ */}
+      {/* 6. FAQ */}
       <motion.section
         initial={{ opacity: 0, y: 32 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -386,7 +321,7 @@ export function HeroLanding() {
         </div>
       </motion.section>
 
-      {/* 8. RISK REVERSAL & FINAL CTA */}
+      {/* 7. RISK REVERSAL & FINAL CTA */}
       <motion.section
         initial={{ opacity: 0, y: 32 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -395,9 +330,7 @@ export function HeroLanding() {
         className="py-24"
       >
         <div className="surface-card rounded-2xl p-8 text-center sm:p-12">
-          <p className="caption-3 uppercase tracking-wider text-emerald-400">
-            Zero lock in
-          </p>
+          <p className="caption-4 text-[var(--text-secondary)]">Zero lock in</p>
           <h2 className="heading-3 mx-auto mt-3 max-w-[680px] text-[var(--text-primary)]">
             Free to explore. Private by default. Revoke consent anytime.
           </h2>
@@ -416,13 +349,13 @@ export function HeroLanding() {
         </div>
       </motion.section>
 
-      {/* 9. MINIMAL FOOTER */}
+      {/* 8. MINIMAL FOOTER */}
       <footer className="surface-card mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl px-6 py-4">
         <div className="flex items-center gap-3">
-          <Compass className="h-4 w-4 text-teal-400" weight="duotone" />
+          <InvisibleBrandMark className="h-5 w-5" />
           <span className="caption-3 text-[var(--text-primary)]">INVISIBLE</span>
           <span className="caption-5 text-[var(--text-secondary)]">
-            One world. No one invisible.
+            Any need, the right community.
           </span>
         </div>
 
@@ -451,7 +384,7 @@ export function HeroLanding() {
         </div>
       </footer>
 
-      {/* Clean Sign In / Create Account Modal */}
+      {/* Sign In / Create Account Modal */}
       <AnimatePresence>
         {authModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">

@@ -11,11 +11,11 @@ interface ConstellationBackdropProps {
 }
 
 const CITY_ANCHORS = [
-  { name: "Munich", lat: 48.13, lon: 11.58, color: 0x14b8a6 },
-  { name: "Berlin", lat: 52.52, lon: 13.4, color: 0x22c55e },
-  { name: "Bengaluru", lat: 12.97, lon: 77.59, color: 0x6366f1 },
-  { name: "Toronto", lat: 43.65, lon: -79.38, color: 0x14b8a6 },
-  { name: "Tokyo", lat: 35.67, lon: 139.65, color: 0x22c55e },
+  { name: "Munich", lat: 48.13, lon: 11.58, color: 0xe07a5f },
+  { name: "Berlin", lat: 52.52, lon: 13.4, color: 0x81b29a },
+  { name: "Bengaluru", lat: 12.97, lon: 77.59, color: 0xe9c46a },
+  { name: "Toronto", lat: 43.65, lon: -79.38, color: 0xe07a5f },
+  { name: "Tokyo", lat: 35.67, lon: 139.65, color: 0x81b29a },
 ];
 
 function latLonToVec3(lat: number, lon: number, radius: number): THREE.Vector3 {
@@ -39,7 +39,6 @@ export function ConstellationBackdrop({
 
   useEffect(() => {
     modeRef.current = { isLight, perspective, isAuthenticated };
-    if (isAuthenticated) setHoveredCity(null);
   }, [isLight, perspective, isAuthenticated]);
 
   useEffect(() => {
@@ -76,18 +75,31 @@ export function ConstellationBackdrop({
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // Subtle 3D Accent Floor Grid (tilts gently with scroll & perspective)
-    const accentGrid = new THREE.GridHelper(28, 28, 0x14b8a6, 0x313131);
-    accentGrid.position.set(0, -3.1, -2.5);
-    accentGrid.rotation.x = 0.08;
-    const gridMaterials = Array.isArray(accentGrid.material)
-      ? accentGrid.material
-      : [accentGrid.material];
-    gridMaterials.forEach((m) => {
+    // Subtle 3D Accent Floor Grids (dark & light theme variants)
+    const darkFloorGrid = new THREE.GridHelper(28, 28, 0xe07a5f, 0x33302a);
+    darkFloorGrid.position.set(0, -3.1, -2.5);
+    darkFloorGrid.rotation.x = 0.08;
+    const darkGridMats = Array.isArray(darkFloorGrid.material)
+      ? darkFloorGrid.material
+      : [darkFloorGrid.material];
+    darkGridMats.forEach((m) => {
       m.transparent = true;
-      m.opacity = 0.22;
+      m.opacity = 0.14;
     });
-    scene.add(accentGrid);
+    scene.add(darkFloorGrid);
+
+    const lightFloorGrid = new THREE.GridHelper(28, 28, 0xc45538, 0xb8b09c);
+    lightFloorGrid.position.set(0, -3.1, -2.5);
+    lightFloorGrid.rotation.x = 0.08;
+    const lightGridMats = Array.isArray(lightFloorGrid.material)
+      ? lightFloorGrid.material
+      : [lightFloorGrid.material];
+    lightGridMats.forEach((m) => {
+      m.transparent = true;
+      m.opacity = 0.24;
+    });
+    lightFloorGrid.visible = false;
+    scene.add(lightFloorGrid);
 
     // =========================================================================
     // SCENE 1: LANDING — MORPHING SPHERE-TO-CONSTELLATION + INTERACTIVE HUBS
@@ -98,7 +110,7 @@ export function ConstellationBackdrop({
 
     const globeGeo = new THREE.IcosahedronGeometry(2.35, 2);
     const globeMat = new THREE.MeshBasicMaterial({
-      color: 0x14b8a6,
+      color: 0xe07a5f,
       wireframe: true,
       transparent: true,
       opacity: 0.16,
@@ -108,7 +120,7 @@ export function ConstellationBackdrop({
 
     const ringGeo = new THREE.TorusGeometry(2.9, 0.012, 12, 120);
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x6366f1,
+      color: 0xe9c46a,
       transparent: true,
       opacity: 0.24,
     });
@@ -119,7 +131,7 @@ export function ConstellationBackdrop({
 
     const ring2Geo = new THREE.TorusGeometry(3.35, 0.008, 12, 120);
     const ring2Mat = new THREE.MeshBasicMaterial({
-      color: 0x22c55e,
+      color: 0x81b29a,
       transparent: true,
       opacity: 0.18,
     });
@@ -204,7 +216,7 @@ export function ConstellationBackdrop({
         curve.getPoints(36)
       );
       const arcMat = new THREE.LineBasicMaterial({
-        color: i % 2 === 0 ? 0x22c55e : 0x6366f1,
+        color: i % 2 === 0 ? 0x81b29a : 0xe07a5f,
         transparent: true,
         opacity: 0.45,
       });
@@ -351,18 +363,19 @@ export function ConstellationBackdrop({
       landingGroup.visible = !authedNow;
       workspaceGroup.visible = authedNow;
 
-      // Adapt 3D floor grid opacity & subtle drift
-      gridMaterials.forEach((m) => {
-        m.opacity = authedNow
-          ? lightNow
-            ? 0.08
-            : 0.12
-          : lightNow
-          ? 0.12
-          : 0.22;
+      // Adapt 3D floor grid theme, opacity & subtle drift
+      darkFloorGrid.visible = !lightNow;
+      lightFloorGrid.visible = lightNow;
+      darkGridMats.forEach((m) => {
+        m.opacity = authedNow ? 0.08 : 0.16;
+      });
+      lightGridMats.forEach((m) => {
+        m.opacity = authedNow ? 0.16 : 0.26;
       });
       if (!prefersReducedMotion) {
-        accentGrid.position.z = -2.5 + ((elapsed * 0.15) % 1);
+        const zPos = -2.5 + ((elapsed * 0.15) % 1);
+        darkFloorGrid.position.z = zPos;
+        lightFloorGrid.position.z = zPos;
       }
 
       if (!authedNow) {
@@ -383,16 +396,17 @@ export function ConstellationBackdrop({
         attr.needsUpdate = true;
 
         globeMat.color.lerp(
-          new THREE.Color(lightNow ? 0x0d9488 : 0x14b8a6),
+          new THREE.Color(lightNow ? 0xc45538 : 0xe07a5f),
           0.08
         );
-        globeMat.opacity = (lightNow ? 0.14 : 0.16) * (1 - morphFactor * 0.72);
-        ringMat.opacity = (lightNow ? 0.16 : 0.24) * (1 - morphFactor * 0.55);
-        ring2Mat.opacity = (lightNow ? 0.12 : 0.18) * (1 - morphFactor * 0.55);
+        globeMat.opacity = (lightNow ? 0.34 : 0.18) * (1 - morphFactor * 0.65);
+        ringMat.opacity = (lightNow ? 0.36 : 0.24) * (1 - morphFactor * 0.5);
+        ring2Mat.opacity = (lightNow ? 0.3 : 0.18) * (1 - morphFactor * 0.5);
         nodesMat.color.lerp(
-          new THREE.Color(lightNow ? 0x0f766e : 0x5eead4),
+          new THREE.Color(lightNow ? 0xc45538 : 0xf4a261),
           0.08
         );
+        nodesMat.opacity = lightNow ? 0.95 : 0.85;
 
         const baseX = isMobile ? 0.15 : 2.1 - morphFactor * 1.75;
         landingGroup.position.x = baseX;
@@ -429,25 +443,25 @@ export function ConstellationBackdrop({
 
         arcMaterials.forEach((m, idx) => {
           m.opacity =
-            ((lightNow ? 0.26 : 0.42) + Math.sin(elapsed * 1.4 + idx) * 0.1) *
-            (1 - morphFactor * 0.45);
+            ((lightNow ? 0.56 : 0.42) + Math.sin(elapsed * 1.4 + idx) * 0.1) *
+            (1 - morphFactor * 0.4);
         });
       } else {
         const targetDriftHex =
           perspNow === "organizer"
             ? lightNow
-              ? 0x16a34a
-              : 0x22c55e
+              ? 0x2e6f56
+              : 0x81b29a
             : lightNow
-            ? 0x0d9488
-            : 0x14b8a6;
+            ? 0xc45538
+            : 0xe07a5f;
         driftMat.color.lerp(new THREE.Color(targetDriftHex), 0.06);
-        driftMat.opacity = lightNow ? 0.35 : 0.48;
+        driftMat.opacity = lightNow ? 0.72 : 0.48;
         lineMat.color.lerp(
-          new THREE.Color(lightNow ? 0x4f46e5 : 0x6366f1),
+          new THREE.Color(lightNow ? 0x8c5e3c : 0xd4a373),
           0.06
         );
-        lineMat.opacity = lightNow ? 0.12 : 0.18;
+        lineMat.opacity = lightNow ? 0.32 : 0.18;
 
         const pAttr = driftGeo.attributes.position as THREE.BufferAttribute;
         if (!prefersReducedMotion) {
@@ -461,6 +475,7 @@ export function ConstellationBackdrop({
             if (z > 1 || z < -3) vel.z *= -1;
             x = THREE.MathUtils.clamp(x, -7.5, 7.5);
             y = THREE.MathUtils.clamp(y, -4.5, 4.5);
+            z = THREE.MathUtils.clamp(z, -3, 1);
             pAttr.setXYZ(i, x, y, z);
           }
           pAttr.needsUpdate = true;
@@ -513,8 +528,10 @@ export function ConstellationBackdrop({
       window.removeEventListener("pointerup", onPointerUp);
       window.removeEventListener("pointermove", onPointerMove);
       resizeObserver.disconnect();
-      accentGrid.geometry.dispose();
-      gridMaterials.forEach((m) => m.dispose());
+      darkFloorGrid.geometry.dispose();
+      darkGridMats.forEach((m) => m.dispose());
+      lightFloorGrid.geometry.dispose();
+      lightGridMats.forEach((m) => m.dispose());
       globeGeo.dispose();
       globeMat.dispose();
       ringGeo.dispose();
@@ -532,10 +549,16 @@ export function ConstellationBackdrop({
     };
   }, []);
 
-  const gridLineStroke = isLight ? "#d4d4d8" : "#1f1f1f";
+  const gridLineStroke = isLight ? "#d6cfc0" : "#1d1b18";
   const accentColor =
-    perspective === "organizer" && isAuthenticated ? "#22c55e" : "#14b8a6";
-  const secondaryAccent = "#6366f1";
+    perspective === "organizer" && isAuthenticated
+      ? isLight
+        ? "#2e6f56"
+        : "#81b29a"
+      : isLight
+      ? "#c45538"
+      : "#e07a5f";
+  const secondaryAccent = isLight ? "#8c5e3c" : "#d4a373";
 
   return (
     <>
@@ -543,8 +566,8 @@ export function ConstellationBackdrop({
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
       >
-        {/* Architectural SVG Grid with Teal/Emerald & Indigo Intersection Accents */}
-        <svg className="absolute inset-0 h-full w-full opacity-90">
+        {/* Subtle Architectural SVG Grid */}
+        <svg className="absolute inset-0 h-full w-full opacity-85">
           <defs>
             <pattern
               id="invisible-minor-grid"
@@ -566,27 +589,17 @@ export function ConstellationBackdrop({
               patternUnits="userSpaceOnUse"
             >
               <rect width="256" height="256" fill="url(#invisible-minor-grid)" />
-              {/* Primary Accent Crosshair at 0,0 */}
               <path
-                d="M -6 0 L 6 0 M 0 -6 L 0 6"
+                d="M -5 0 L 5 0 M 0 -5 L 0 5"
                 stroke={accentColor}
-                strokeWidth="1.5"
-                strokeOpacity="0.6"
+                strokeWidth="1.2"
+                strokeOpacity={isLight ? 0.55 : 0.28}
               />
-              <circle cx="0" cy="0" r="2" fill={accentColor} fillOpacity="0.7" />
-              {/* Secondary Indigo Accent Node at 128,128 */}
               <path
-                d="M 123 128 L 133 128 M 128 123 L 128 133"
+                d="M 124 128 L 132 128 M 128 124 L 128 132"
                 stroke={secondaryAccent}
                 strokeWidth="1.2"
-                strokeOpacity="0.45"
-              />
-              <circle
-                cx="128"
-                cy="128"
-                r="1.5"
-                fill={secondaryAccent}
-                fillOpacity="0.55"
+                strokeOpacity={isLight ? 0.42 : 0.2}
               />
             </pattern>
           </defs>

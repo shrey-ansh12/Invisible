@@ -13,7 +13,7 @@ interface TypewriterTextProps {
   hideCursorOnDone?: boolean;
 }
 
-export function TypewriterText({
+function TypewriterRunner({
   phrases,
   typingSpeedMs = 42,
   deletingSpeedMs = 24,
@@ -27,29 +27,28 @@ export function TypewriterText({
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [charCount, setCharCount] = useState(0);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [finished, setFinished] = useState(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mq.matches) {
-      setReducedMotion(true);
-      setFinished(true);
-    }
+    const syncMotion = () => setReducedMotion(mq.matches);
+    const raf = requestAnimationFrame(syncMotion);
+    mq.addEventListener("change", syncMotion);
+    return () => {
+      cancelAnimationFrame(raf);
+      mq.removeEventListener("change", syncMotion);
+    };
   }, []);
 
-  // Reset cleanly if phrases array changes (e.g. perspective or locale switch)
-  const phrasesKey = phrases.join("||");
-  useEffect(() => {
-    setPhraseIdx(0);
-    setCharCount(0);
-    setIsDeleting(false);
-    setFinished(false);
-  }, [phrasesKey]);
+  const currentPhrase = phrases[phraseIdx % phrases.length] || "";
+  const finished =
+    reducedMotion ||
+    (!loop &&
+      phraseIdx >= phrases.length - 1 &&
+      !isDeleting &&
+      charCount >= currentPhrase.length);
 
   useEffect(() => {
     if (reducedMotion || phrases.length === 0) return;
-
-    const currentPhrase = phrases[phraseIdx % phrases.length] || "";
 
     if (!isDeleting && charCount < currentPhrase.length) {
       const timer = setTimeout(() => {
@@ -60,7 +59,6 @@ export function TypewriterText({
 
     if (!isDeleting && charCount === currentPhrase.length) {
       if (!loop && phraseIdx === phrases.length - 1) {
-        setFinished(true);
         return;
       }
       const timer = setTimeout(() => {
@@ -77,25 +75,28 @@ export function TypewriterText({
     }
 
     if (isDeleting && charCount === 0) {
-      setIsDeleting(false);
-      setPhraseIdx((idx) => (idx + 1) % phrases.length);
+      const timer = setTimeout(() => {
+        setIsDeleting(false);
+        setPhraseIdx((idx) => (idx + 1) % phrases.length);
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, [
     charCount,
+    currentPhrase.length,
     deletingSpeedMs,
     isDeleting,
     loop,
     pauseMs,
     phraseIdx,
-    phrases,
+    phrases.length,
     reducedMotion,
     typingSpeedMs,
   ]);
 
-  const activePhrase = phrases[phraseIdx % phrases.length] || "";
   const displayed = reducedMotion
     ? phrases[0] || ""
-    : activePhrase.slice(0, charCount);
+    : currentPhrase.slice(0, charCount);
 
   return (
     <span className={className}>
@@ -108,4 +109,8 @@ export function TypewriterText({
       )}
     </span>
   );
+}
+
+export function TypewriterText(props: TypewriterTextProps) {
+  return <TypewriterRunner key={props.phrases.join("||")} {...props} />;
 }

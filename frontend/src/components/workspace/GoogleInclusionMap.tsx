@@ -202,9 +202,9 @@ export default function GoogleInclusionMap({
 
           const color = gap.unmet_gap
             ? gap.demand_level === "very_high"
-              ? "#f43f5e"
-              : "#f59e0b"
-            : "#14b8a6";
+              ? "#e11d48"
+              : "#e9c46a"
+            : "#e07a5f";
           const radiusMeters =
             gap.demand_level === "very_high"
               ? 45000
@@ -254,7 +254,7 @@ export default function GoogleInclusionMap({
           bounds.extend({ lat, lng });
           hasPoints = true;
 
-          const pinColor = isJoined ? "#22c55e" : "#14b8a6";
+          const pinColor = isJoined ? "#81b29a" : "#e07a5f";
           const marker = new gmaps.Marker({
             map,
             position: { lat, lng },

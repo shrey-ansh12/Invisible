@@ -23,28 +23,27 @@ export function TaglineReveal() {
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (mq.matches) {
-      setReducedMotion(true);
-      setRevealedCount(allWords.length);
-      return;
-    }
-
     let rafId = 0;
+
     const updateProgress = () => {
+      if (mq.matches) {
+        setReducedMotion(true);
+        setRevealedCount(allWords.length);
+        return;
+      }
+      setReducedMotion(false);
       const el = containerRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || 800;
-      // Reveal words smoothly as the block travels across the central trigger zone
       const start = vh * 0.85;
       const end = vh * 0.3;
       const raw = (start - rect.top) / Math.max(start - end, 1);
       const clamped = Math.min(1, Math.max(0, raw));
-      const nextCount = Math.round(clamped * allWords.length);
-      setRevealedCount(nextCount);
+      setRevealedCount(Math.round(clamped * allWords.length));
     };
 
-    const onScrollOrResize = () => {
+    const scheduleUpdate = () => {
       if (rafId) return;
       rafId = requestAnimationFrame(() => {
         rafId = 0;
@@ -55,7 +54,7 @@ export function TaglineReveal() {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
-          updateProgress();
+          scheduleUpdate();
         }
       },
       { threshold: [0, 0.25, 0.5, 0.75, 1] }
@@ -65,14 +64,16 @@ export function TaglineReveal() {
       observer.observe(containerRef.current);
     }
 
-    window.addEventListener("scroll", onScrollOrResize, { passive: true });
-    window.addEventListener("resize", onScrollOrResize, { passive: true });
-    updateProgress();
+    mq.addEventListener("change", scheduleUpdate);
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    scheduleUpdate();
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", onScrollOrResize);
-      window.removeEventListener("resize", onScrollOrResize);
+      mq.removeEventListener("change", scheduleUpdate);
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [allWords.length]);

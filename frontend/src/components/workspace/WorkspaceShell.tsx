@@ -31,18 +31,10 @@ const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 function WorkspaceSkeleton() {
   return (
     <div aria-busy="true" className="space-y-6">
-      <div className="surface-card h-32 animate-pulse rounded-2xl" />
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {[1, 2, 3, 4].map((n) => (
-          <div
-            key={n}
-            className="surface-card h-36 animate-pulse rounded-2xl"
-          />
-        ))}
-      </div>
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="surface-card h-56 animate-pulse rounded-2xl" />
-        <div className="surface-card h-56 animate-pulse rounded-2xl" />
+      <div className="surface-card h-24 animate-pulse rounded-xl" />
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="surface-card h-64 animate-pulse rounded-xl lg:col-span-7" />
+        <div className="surface-card h-64 animate-pulse rounded-xl lg:col-span-5" />
       </div>
     </div>
   );
@@ -63,7 +55,7 @@ export function WorkspaceShell() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
-  const tabs: {
+  const individualTabs: {
     id: WorkspaceTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
@@ -71,11 +63,22 @@ export function WorkspaceShell() {
     { id: "overview", label: dict.nav.overview, icon: SquaresFour },
     { id: "matching", label: dict.nav.matching, icon: Sparkle },
     { id: "checkin", label: dict.nav.checkin, icon: LockKey },
+    { id: "hub", label: dict.nav.hub, icon: BookOpen },
+    { id: "privacy", label: dict.nav.privacy, icon: ShieldCheck },
+  ];
+
+  const organizerTabs: {
+    id: WorkspaceTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    { id: "overview", label: dict.nav.overview, icon: SquaresFour },
     { id: "radar", label: dict.nav.radar, icon: Broadcast },
     { id: "hub", label: dict.nav.hub, icon: BookOpen },
     { id: "impact", label: dict.nav.impact, icon: ChartBar },
-    { id: "privacy", label: dict.nav.privacy, icon: ShieldCheck },
   ];
+
+  const tabs = perspective === "organizer" ? organizerTabs : individualTabs;
 
   const handleSelectTab = (tabId: WorkspaceTab) => {
     setActiveTab(tabId);
@@ -92,32 +95,36 @@ export function WorkspaceShell() {
         <button
           type="button"
           onClick={() => setMobileSidebarOpen(true)}
-          className="surface-card button-sm inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[var(--text-primary)]"
+          className="surface-card button-sm inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[var(--text-primary)]"
         >
-          <SidebarSimple className="h-4 w-4 text-teal-400" weight="duotone" />
-          <span>Menu · {tabs.find((t) => t.id === activeTab)?.label}</span>
+          <SidebarSimple className="h-4 w-4 text-[var(--text-secondary)]" />
+          <span>{tabs.find((t) => t.id === activeTab)?.label || "Menu"}</span>
         </button>
         <span className="caption-4 text-[var(--text-secondary)]">
-          {memberships.length} joined
+          {perspective === "organizer"
+            ? "Organizer"
+            : `${memberships.length} joined`}
         </span>
       </div>
 
       {/* Desktop Collapsible Side Dashboard */}
       <aside
         aria-label="Workspace sidebar"
-        className={`hidden shrink-0 lg:block ${collapsed ? "w-20" : "w-64"}`}
+        className={`hidden shrink-0 lg:block ${collapsed ? "w-16" : "w-60"}`}
       >
-        <div className="surface-card sticky top-24 flex flex-col justify-between gap-6 rounded-2xl p-3">
+        <div className="surface-card sticky top-24 flex flex-col justify-between gap-6 rounded-xl p-2.5">
           <div>
             {/* Sidebar Header & Collapse Button */}
             <div
               className={`flex items-center ${
                 collapsed ? "justify-center" : "justify-between px-2"
-              } pb-3`}
+              } pb-2`}
             >
               {!collapsed && (
-                <span className="caption-3 uppercase tracking-wider text-[var(--text-secondary)]">
-                  Workspace
+                <span className="caption-4 text-[var(--text-secondary)]">
+                  {perspective === "organizer"
+                    ? "Organizer tools"
+                    : "My sanctuary"}
                 </span>
               )}
               <button
@@ -125,14 +132,14 @@ export function WorkspaceShell() {
                 onClick={() => setCollapsed((v) => !v)}
                 aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                 title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                className="surface-elevated flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-300 hover:text-teal-400"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-200 hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
               >
-                <SidebarSimple className="h-4 w-4" weight="duotone" />
+                <SidebarSimple className="h-4 w-4" />
               </button>
             </div>
 
             {/* Vertical Nav Items */}
-            <nav aria-label="Workspace modules" className="space-y-2">
+            <nav aria-label="Workspace modules" className="space-y-1">
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;
@@ -143,22 +150,30 @@ export function WorkspaceShell() {
                     onClick={() => handleSelectTab(tab.id)}
                     title={collapsed ? tab.label : undefined}
                     aria-current={active ? "page" : undefined}
-                    className={`button-sm relative z-10 flex w-full items-center ${
-                      collapsed ? "justify-center px-2" : "gap-3 px-3"
-                    } rounded-xl py-2.5 transition-colors duration-300 ${
+                    className={`body-5 relative z-10 flex w-full items-center ${
+                      collapsed ? "justify-center px-2" : "gap-2.5 px-2.5"
+                    } rounded-lg py-2 transition-colors duration-200 ${
                       active
-                        ? "text-black"
+                        ? "text-[var(--text-primary)]"
                         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="sidebar-active-pill"
-                        transition={{ duration: 0.45, ease: BASE_EASE }}
-                        className="absolute inset-0 -z-10 rounded-xl bg-teal-400"
+                        transition={{ duration: 0.35, ease: BASE_EASE }}
+                        className="absolute inset-0 -z-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)]"
                       />
                     )}
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon
+                      className={`h-4 w-4 shrink-0 ${
+                        active
+                          ? perspective === "organizer"
+                            ? "text-emerald-400"
+                            : "text-teal-400"
+                          : ""
+                      }`}
+                    />
                     {!collapsed && <span className="truncate">{tab.label}</span>}
                   </button>
                 );
@@ -166,8 +181,8 @@ export function WorkspaceShell() {
             </nav>
           </div>
 
-          {/* Sidebar Footer: Mode & City */}
-          <div className="surface-elevated rounded-xl p-3">
+          {/* Sidebar Footer: Role Switch & City */}
+          <div className="rounded-lg bg-[var(--bg-elevated)] p-2.5">
             {collapsed ? (
               <button
                 type="button"
@@ -177,27 +192,41 @@ export function WorkspaceShell() {
                   )
                 }
                 title={`Switch mode (current: ${perspective})`}
-                className="flex w-full items-center justify-center text-teal-400"
+                className="flex w-full items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 {perspective === "organizer" ? (
-                  <Compass className="h-5 w-5" weight="duotone" />
+                  <Compass className="h-4 w-4 text-emerald-400" />
                 ) : (
-                  <UserCheck className="h-5 w-5" weight="duotone" />
+                  <UserCheck className="h-4 w-4 text-teal-400" />
                 )}
               </button>
             ) : (
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="caption-4 text-[var(--text-secondary)]">
-                    Mode
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPerspective(
+                      perspective === "individual" ? "organizer" : "individual"
+                    )
+                  }
+                  className="flex w-full items-center justify-between text-left"
+                >
+                  <span className="caption-5 text-[var(--text-secondary)]">
+                    Switch view
                   </span>
-                  <span className="caption-3 text-teal-400 capitalize">
+                  <span
+                    className={`caption-3 capitalize ${
+                      perspective === "organizer"
+                        ? "text-emerald-400"
+                        : "text-teal-400"
+                    }`}
+                  >
                     {perspective}
                   </span>
-                </div>
-                {profile?.city && (
-                  <div className="caption-4 flex items-center gap-1.5 text-[var(--text-secondary)]">
-                    <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                </button>
+                {profile?.city && perspective === "individual" && (
+                  <div className="caption-5 flex items-center gap-1.5 text-[var(--text-secondary)]">
+                    <MapPin className="h-3.5 w-3.5" />
                     <span>{profile.city}</span>
                   </div>
                 )}
@@ -219,16 +248,18 @@ export function WorkspaceShell() {
               className="fixed inset-0 bg-black/75"
             />
             <motion.aside
-              initial={{ x: -280, opacity: 0 }}
+              initial={{ x: -260, opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
-              exit={{ x: -280, opacity: 0 }}
-              transition={{ duration: 0.4, ease: BASE_EASE }}
+              exit={{ x: -260, opacity: 0 }}
+              transition={{ duration: 0.35, ease: BASE_EASE }}
               className="surface-card relative z-10 flex h-full w-64 flex-col justify-between p-4"
             >
               <div>
                 <div className="flex items-center justify-between pb-4">
                   <span className="title-4 text-[var(--text-primary)]">
-                    Workspace
+                    {perspective === "organizer"
+                      ? "Organizer tools"
+                      : "My sanctuary"}
                   </span>
                   <button
                     type="button"
@@ -240,7 +271,7 @@ export function WorkspaceShell() {
                   </button>
                 </div>
 
-                <nav className="space-y-2">
+                <nav className="space-y-1">
                   {tabs.map((tab) => {
                     const Icon = tab.icon;
                     const active = activeTab === tab.id;
@@ -249,9 +280,9 @@ export function WorkspaceShell() {
                         key={tab.id}
                         type="button"
                         onClick={() => handleSelectTab(tab.id)}
-                        className={`button-sm flex w-full items-center gap-3 rounded-xl px-3 py-2.5 ${
+                        className={`body-5 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 ${
                           active
-                            ? "bg-teal-400 text-black"
+                            ? "bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                             : "text-[var(--text-secondary)]"
                         }`}
                       >
@@ -267,18 +298,18 @@ export function WorkspaceShell() {
         )}
       </AnimatePresence>
 
-      {/* Main Content Area (Generously Spaced) */}
+      {/* Main Content Area */}
       <div className="min-w-0 flex-1 space-y-8">
         {loading ? (
           <WorkspaceSkeleton />
         ) : (
           <AnimatePresence mode="wait">
             <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 12 }}
+              key={`${perspective}-${activeTab}`}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.35, ease: BASE_EASE }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.3, ease: BASE_EASE }}
             >
               {activeTab === "overview" && <DashboardOverview />}
               {activeTab === "matching" && <ExplainableMatching />}

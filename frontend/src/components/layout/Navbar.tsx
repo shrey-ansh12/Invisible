@@ -4,7 +4,6 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Compass,
-  GlobeHemisphereWest,
   Moon,
   SignIn,
   SignOut,
@@ -13,6 +12,7 @@ import {
   UserCheck,
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
+import { InvisibleBrandMark } from "@/components/ui/InvisibleBrandMark";
 import { LOCALES } from "@/lib/i18n";
 import { AppLocale } from "@/lib/types";
 
@@ -118,10 +118,7 @@ export function Navbar() {
         >
           {/* Brand */}
           <div className="flex items-center gap-2 pr-1">
-            <GlobeHemisphereWest
-              className="h-5 w-5 text-teal-400"
-              weight="duotone"
-            />
+            <InvisibleBrandMark className="h-6 w-6" />
             <span className="title-4 tracking-widest text-[var(--text-primary)]">
               INVISIBLE
             </span>

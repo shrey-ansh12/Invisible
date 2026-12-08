@@ -183,9 +183,9 @@ export default function RealInclusionLeafletMap({
 
           const color = gap.unmet_gap
             ? gap.demand_level === "very_high"
-              ? "#f43f5e"
-              : "#f59e0b"
-            : "#14b8a6";
+              ? "#e11d48"
+              : "#e9c46a"
+            : "#e07a5f";
           const radius =
             gap.demand_level === "very_high"
               ? 18
@@ -225,7 +225,7 @@ export default function RealInclusionLeafletMap({
           const pos = jitterCoords(base, idx + 12, 0.025);
           bounds.push(pos);
 
-          const pinColor = isJoined ? "#22c55e" : "#14b8a6";
+          const pinColor = isJoined ? "#81b29a" : "#e07a5f";
           const marker = L.circleMarker(pos, {
             radius: isJoined ? 9 : 7,
             color: "#ffffff",

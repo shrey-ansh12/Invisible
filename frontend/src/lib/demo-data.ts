@@ -149,7 +149,7 @@ export function createInitialDemoState(): DemoStoreState {
           "Recently arrived in Munich and overwhelmed by city registration and finding an accessible study group.",
         city: "Munich",
         is_anonymous: true,
-        status: "fulfilled_pending_confirmation",
+        status: "fulfilled",
         fulfillment_note:
           "Connected to Munich International Welcome Circle and Buddy Peer Mentor guide.",
         user_confirmed_fulfillment: false,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   CalendarCheck,
@@ -13,7 +13,7 @@ import {
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
-import { DayOption, TimeSlotOption } from "@/lib/types";
+import { DayOption, ProfileResponse, TimeSlotOption } from "@/lib/types";
 
 const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -58,7 +58,7 @@ function ScoreRing({ score }: { score: number }) {
           cy="32"
           r={radius}
           fill="none"
-          stroke="#14B8A6"
+          stroke="var(--accent-teal)"
           strokeWidth="5"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -74,28 +74,23 @@ function ScoreRing({ score }: { score: number }) {
   );
 }
 
-export function ExplainableMatching() {
-  const { profile, matches, memberships, refreshAll, notify } = useApp();
-
-  const [displayName, setDisplayName] = useState("");
-  const [city, setCity] = useState("");
-  const [interests, setInterests] = useState("");
-  const [days, setDays] = useState<DayOption[]>([]);
-  const [slots, setSlots] = useState<TimeSlotOption[]>([]);
+function MatchingProfileForm({
+  profile,
+  onSaved,
+  notify,
+}: {
+  profile: ProfileResponse | null;
+  onSaved: () => Promise<void>;
+  notify: (title: string, tone?: "teal" | "emerald" | "amber" | "coral") => void;
+}) {
+  const [displayName, setDisplayName] = useState(profile?.display_name || "");
+  const [city, setCity] = useState(profile?.city || "");
+  const [interests, setInterests] = useState(profile?.interests || "");
+  const [days, setDays] = useState<DayOption[]>(profile?.availability?.days || []);
+  const [slots, setSlots] = useState<TimeSlotOption[]>(
+    profile?.availability?.time_slots || []
+  );
   const [saving, setSaving] = useState(false);
-  const [busyId, setBusyId] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (profile) {
-      setDisplayName(profile.display_name || "");
-      setCity(profile.city || "");
-      setInterests(profile.interests || "");
-      setDays(profile.availability?.days || []);
-      setSlots(profile.availability?.time_slots || []);
-    }
-  }, [profile]);
-
-  const activeCommunityIds = new Set(memberships.map((m) => m.community_id));
 
   const toggleDay = (d: DayOption) => {
     setDays((prev) =>
@@ -119,7 +114,7 @@ export function ExplainableMatching() {
         interests: interests || null,
         availability: { days, time_slots: slots },
       });
-      await refreshAll();
+      await onSaved();
       notify("Profile and availability saved. Matches recalculated.", "teal");
     } catch (err) {
       notify(
@@ -130,6 +125,132 @@ export function ExplainableMatching() {
       setSaving(false);
     }
   };
+
+  return (
+    <form
+      onSubmit={handleSaveProfile}
+      className="surface-card rounded-2xl p-6 lg:col-span-5"
+    >
+      <div className="caption-3 flex items-center gap-2 text-teal-400">
+        <CalendarCheck className="h-4 w-4" weight="duotone" />
+        <span>Explicit matching inputs</span>
+      </div>
+      <h2 className="heading-6 mt-2 text-[var(--text-primary)]">
+        Interests and availability
+      </h2>
+      <p className="caption-5 mt-1 text-[var(--text-secondary)]">
+        Zero hidden tracking. Recommendations use only what you provide here
+        when consent is enabled.
+      </p>
+
+      <div className="mt-6 space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+              Display name
+            </label>
+            <input
+              type="text"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Aarav (New in Munich)"
+              className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
+            />
+          </div>
+          <div>
+            <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+              City
+            </label>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="Munich"
+              className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+            Interests (comma separated)
+          </label>
+          <textarea
+            rows={2}
+            value={interests}
+            onChange={(e) => setInterests(e.target.value)}
+            placeholder="Study Buddy, German Language, Badminton"
+            className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
+          />
+        </div>
+
+        <div>
+          <span className="caption-4 mb-2 block text-[var(--text-secondary)]">
+            Preferred days
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {DAY_OPTIONS.map((d) => {
+              const active = days.includes(d.id);
+              return (
+                <button
+                  key={d.id}
+                  type="button"
+                  onClick={() => toggleDay(d.id)}
+                  className={`button-xsm rounded-lg px-2.5 py-1.5 transition-colors duration-300 ${
+                    active
+                      ? "bg-teal-500 text-black"
+                      : "surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {d.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <span className="caption-4 mb-2 block text-[var(--text-secondary)]">
+            Preferred time slots
+          </span>
+          <div className="flex flex-wrap gap-2">
+            {SLOT_OPTIONS.map((s) => {
+              const active = slots.includes(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => toggleSlot(s.id)}
+                  className={`button-xsm rounded-lg px-3 py-1.5 transition-colors duration-300 ${
+                    active
+                      ? "bg-indigo-500 text-white"
+                      : "surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {s.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="button-md w-full rounded-lg bg-teal-500 px-3 py-2 text-black transition-transform duration-300 hover:bg-teal-400 active:scale-[0.98] disabled:opacity-50"
+        >
+          {saving ? "Recalculating matches..." : "Save and refresh matches"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function ExplainableMatching() {
+  const { profile, matches, memberships, refreshAll, notify } = useApp();
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const activeCommunityIds = new Set(memberships.map((m) => m.community_id));
 
   const handleEnableConsent = async () => {
     try {
@@ -162,125 +283,16 @@ export function ExplainableMatching() {
     }
   };
 
+  const profileFormKey = `${profile?.id ?? "none"}-${profile?.interests ?? ""}-${profile?.city ?? ""}`;
+
   return (
     <div className="grid gap-6 lg:grid-cols-12">
-      {/* Left: Profile & Availability Tuner */}
-      <form
-        onSubmit={handleSaveProfile}
-        className="surface-card rounded-2xl p-6 lg:col-span-5"
-      >
-        <div className="caption-3 flex items-center gap-2 text-teal-400">
-          <CalendarCheck className="h-4 w-4" weight="duotone" />
-          <span>Explicit matching inputs</span>
-        </div>
-        <h2 className="heading-6 mt-2 text-[var(--text-primary)]">
-          Interests and availability
-        </h2>
-        <p className="caption-5 mt-1 text-[var(--text-secondary)]">
-          Zero hidden tracking. Recommendations use only what you provide here
-          when consent is enabled.
-        </p>
-
-        <div className="mt-6 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
-                Display name
-              </label>
-              <input
-                type="text"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Aarav (New in Munich)"
-                className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
-              />
-            </div>
-            <div>
-              <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
-                City
-              </label>
-              <input
-                type="text"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                placeholder="Munich"
-                className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
-              Interests (comma separated)
-            </label>
-            <textarea
-              rows={2}
-              value={interests}
-              onChange={(e) => setInterests(e.target.value)}
-              placeholder="Study Buddy, German Language, Badminton"
-              className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
-            />
-          </div>
-
-          <div>
-            <span className="caption-4 mb-2 block text-[var(--text-secondary)]">
-              Preferred days
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {DAY_OPTIONS.map((d) => {
-                const active = days.includes(d.id);
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => toggleDay(d.id)}
-                    className={`button-xsm rounded-lg px-2.5 py-1.5 transition-colors duration-300 ${
-                      active
-                        ? "bg-teal-500 text-black"
-                        : "surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {d.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <span className="caption-4 mb-2 block text-[var(--text-secondary)]">
-              Preferred time slots
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {SLOT_OPTIONS.map((s) => {
-                const active = slots.includes(s.id);
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => toggleSlot(s.id)}
-                    className={`button-xsm rounded-lg px-3 py-1.5 transition-colors duration-300 ${
-                      active
-                        ? "bg-indigo-500 text-white"
-                        : "surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="button-md w-full rounded-lg bg-teal-500 px-3 py-2 text-black transition-transform duration-300 hover:bg-teal-400 active:scale-[0.98] disabled:opacity-50"
-          >
-            {saving ? "Recalculating matches..." : "Save and refresh matches"}
-          </button>
-        </div>
-      </form>
+      <MatchingProfileForm
+        key={profileFormKey}
+        profile={profile}
+        onSaved={refreshAll}
+        notify={notify}
+      />
 
       {/* Right: Consent-Gated Explainable Recommendations */}
       <div className="space-y-4 lg:col-span-7">

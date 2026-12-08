@@ -310,19 +310,31 @@ export function CheckInAndSupport() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
-                  Support category
+                  Need category (pick or type any need)
                 </label>
-                <select
+                <input
+                  type="text"
                   value={reqCategory}
                   onChange={(e) => setReqCategory(e.target.value)}
+                  placeholder="Any support need..."
                   className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
-                >
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
                   {SUPPORT_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setReqCategory(c)}
+                      className={`button-xsm rounded-md px-2 py-1 transition-colors duration-200 ${
+                        reqCategory === c
+                          ? "bg-emerald-500 text-black"
+                          : "surface-elevated text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                      }`}
+                    >
                       {c}
-                    </option>
+                    </button>
                   ))}
-                </select>
+                </div>
               </div>
               <div>
                 <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
@@ -389,8 +401,8 @@ export function CheckInAndSupport() {
             <div className="mt-4 space-y-3">
               {supportRequests.map((req) => {
                 const awaitingOwner =
-                  req.status === "fulfilled_pending_confirmation" ||
-                  (req.fulfillment_note && !req.user_confirmed_fulfillment);
+                  (req.status === "fulfilled" || Boolean(req.fulfillment_note)) &&
+                  !req.user_confirmed_fulfillment;
                 return (
                   <div key={req.id} className="surface-elevated rounded-xl p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
