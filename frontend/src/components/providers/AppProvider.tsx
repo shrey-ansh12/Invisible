@@ -11,6 +11,7 @@ import { invisibleApi, SessionMode } from "@/lib/api";
 import { LOCALES, LocaleDictionary } from "@/lib/i18n";
 import {
   AppLocale,
+  CharityEventResponse,
   CheckInResponse,
   CommunityResponse,
   ConnectionGapsResponse,
@@ -68,6 +69,7 @@ interface AppContextValue {
   opportunityRadar: OpportunityRadarResponse | null;
   impactSummary: ImpactSummaryResponse | null;
   participations: ParticipationResponse[];
+  charityEvents: CharityEventResponse[];
 
   toasts: ToastMessage[];
   notify: (title: string, tone?: ToastMessage["tone"]) => void;
@@ -122,6 +124,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [participations, setParticipations] = useState<ParticipationResponse[]>(
     []
   );
+  const [charityEvents, setCharityEvents] = useState<CharityEventResponse[]>(
+    []
+  );
 
   const notify = useCallback(
     (title: string, tone: ToastMessage["tone"] = "teal") => {
@@ -169,6 +174,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         radarData,
         impactData,
         partData,
+        charityEventsData,
       ] = await Promise.all([
         invisibleApi.getMe(),
         invisibleApi.getProfile(),
@@ -185,6 +191,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         invisibleApi.getOpportunityRadar(),
         invisibleApi.getImpactSummary(),
         invisibleApi.getMyParticipations(),
+        invisibleApi.getCharityEvents(),
       ]);
 
       setUser(meData);
@@ -202,6 +209,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setOpportunityRadar(radarData);
       setImpactSummary(impactData);
       setParticipations(partData);
+      setCharityEvents(charityEventsData);
     } finally {
       setLoading(false);
     }
@@ -303,6 +311,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         opportunityRadar,
         impactSummary,
         participations,
+        charityEvents,
         toasts,
         notify,
         enterDemoSandbox,

@@ -7,6 +7,7 @@ import {
   Broadcast,
   ChartBar,
   Compass,
+  Handshake,
   LockKey,
   MapPin,
   ShieldCheck,
@@ -25,6 +26,7 @@ import { ExplainableMatching } from "./ExplainableMatching";
 import { ImpactTracker } from "./ImpactTracker";
 import { PrivacyVault } from "./PrivacyVault";
 import { SupportHubAndCommunities } from "./SupportHubAndCommunities";
+import { CharityEvents } from "./CharityEvents";
 
 const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -64,6 +66,7 @@ export function WorkspaceShell() {
     { id: "matching", label: dict.nav.matching, icon: Sparkle },
     { id: "checkin", label: dict.nav.checkin, icon: LockKey },
     { id: "hub", label: dict.nav.hub, icon: BookOpen },
+    { id: "charity", label: dict.nav.charity, icon: Handshake },
     { id: "privacy", label: dict.nav.privacy, icon: ShieldCheck },
   ];
 
@@ -75,6 +78,7 @@ export function WorkspaceShell() {
     { id: "overview", label: dict.nav.overview, icon: SquaresFour },
     { id: "radar", label: dict.nav.radar, icon: Broadcast },
     { id: "hub", label: dict.nav.hub, icon: BookOpen },
+    { id: "charity", label: dict.nav.charity, icon: Handshake },
     { id: "impact", label: dict.nav.impact, icon: ChartBar },
   ];
 
@@ -316,6 +320,7 @@ export function WorkspaceShell() {
               {activeTab === "checkin" && <CheckInAndSupport />}
               {activeTab === "radar" && <CommunityInclusionMap />}
               {activeTab === "hub" && <SupportHubAndCommunities />}
+              {activeTab === "charity" && <CharityEvents />}
               {activeTab === "impact" && <ImpactTracker />}
               {activeTab === "privacy" && <PrivacyVault />}
             </motion.div>

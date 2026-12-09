@@ -1,5 +1,7 @@
 import {
   AccountDeletionPolicyResponse,
+  CharityEventParticipantView,
+  CharityEventResponse,
   CheckInResponse,
   CommunityResponse,
   ConnectionGapsResponse,
@@ -29,6 +31,8 @@ export interface DemoStoreState {
   memberships: MyMembershipResponse[];
   resources: ResourceResponse[];
   participations: ParticipationResponse[];
+  charityEvents: CharityEventResponse[];
+  charityEventParticipants: Record<number, CharityEventParticipantView[]>;
   connectionGaps: ConnectionGapsResponse;
   opportunityRadar: OpportunityRadarResponse;
   impactSummary: ImpactSummaryResponse;
@@ -467,6 +471,139 @@ export function createInitialDemoState(): DemoStoreState {
       },
       methodology_note:
         "INVISIBLE separates passive signups from participant confirmed attendance and owner verified support fulfillment, proving real human connection rather than vanity clicks.",
+    },
+    charityEvents: [
+      {
+        id: 701,
+        title: "Winter Warmth & Student Pantry Drive",
+        description:
+          "Sort and distribute winter coats, warm tea kits, and non-perishable groceries for newly arrived students and unhoused neighbors.",
+        event_date: "2026-12-20",
+        event_time: "10:30 AM",
+        location: "Giesing Community Hall, Munich",
+        event_type: "Food & Essentials Drive",
+        cause: "Winter essentials & food security",
+        organization_mode: "collaborative",
+        partner_ngo_name: "Münchner Tafel & Warmth Initiative",
+        status: "upcoming",
+        created_by: 101,
+        organizer_username: "aarav_muc",
+        participant_count: 2,
+        is_joined: true,
+        collaborating_communities: [
+          {
+            id: 1,
+            name: "Munich International Study & Chai Circle",
+            category: "Study Buddy",
+            city: "Munich",
+          },
+          {
+            id: 2,
+            name: "Isar Weekend Walkers & Tea Club",
+            category: "Walking Group",
+            city: "Munich",
+          },
+        ],
+        created_at: "2026-12-06T09:00:00Z",
+        updated_at: "2026-12-06T09:00:00Z",
+      },
+      {
+        id: 702,
+        title: "Senior Digital Help & Tea Afternoon",
+        description:
+          "One-on-one volunteers helping older adults set up video calls, municipal appointment portals, and safe messaging.",
+        event_date: "2026-12-27",
+        event_time: "02:30 PM",
+        location: "Stadtbibliothek Motorama, Munich",
+        event_type: "Digital Literacy Volunteering",
+        cause: "Senior digital inclusion",
+        organization_mode: "collaborative",
+        partner_ngo_name: "Silver Bridge Seniors NGO",
+        status: "upcoming",
+        created_by: 44,
+        organizer_username: "mira_blr",
+        participant_count: 1,
+        is_joined: false,
+        collaborating_communities: [
+          {
+            id: 5,
+            name: "Silver Oaks Digital Bridge",
+            category: "Digital Assistance",
+            city: "Bengaluru",
+          },
+        ],
+        created_at: "2026-12-07T11:20:00Z",
+        updated_at: "2026-12-07T11:20:00Z",
+      },
+      {
+        id: 703,
+        title: "English Garden Riverbank Cleanup",
+        description:
+          "Independent neighborhood cleanup walk along the Isar path followed by warm chai.",
+        event_date: "2026-11-30",
+        event_time: "09:00 AM",
+        location: "Englischer Garten South Entrance, Munich",
+        event_type: "Community Cleanup",
+        cause: "Neighborhood care & green spaces",
+        organization_mode: "independent",
+        partner_ngo_name: null,
+        status: "completed",
+        created_by: 22,
+        organizer_username: "lukas_muc",
+        participant_count: 1,
+        is_joined: true,
+        collaborating_communities: [],
+        created_at: "2026-11-20T08:00:00Z",
+        updated_at: "2026-11-30T13:00:00Z",
+      },
+    ],
+    charityEventParticipants: {
+      701: [
+        {
+          participant_id: 901,
+          user_id: 101,
+          username: "aarav_muc",
+          display_name: "Aarav S.",
+          role: "Coordinator",
+          status: "joined",
+          joined_at: "2026-12-06T09:05:00Z",
+          left_at: null,
+        },
+        {
+          participant_id: 902,
+          user_id: 205,
+          username: "elena_muc",
+          display_name: "Elena K.",
+          role: "Volunteer",
+          status: "joined",
+          joined_at: "2026-12-06T14:30:00Z",
+          left_at: null,
+        },
+      ],
+      702: [
+        {
+          participant_id: 903,
+          user_id: 44,
+          username: "mira_blr",
+          display_name: "Mira R.",
+          role: "Tech Mentor",
+          status: "joined",
+          joined_at: "2026-12-07T11:25:00Z",
+          left_at: null,
+        },
+      ],
+      703: [
+        {
+          participant_id: 904,
+          user_id: 101,
+          username: "aarav_muc",
+          display_name: "Aarav S.",
+          role: "Volunteer",
+          status: "joined",
+          joined_at: "2026-11-22T10:00:00Z",
+          left_at: null,
+        },
+      ],
     },
   };
 }

@@ -19,6 +19,11 @@ from models.resource import Resource  # noqa: F401
 from models.membership import CommunityMembership  # noqa: F401
 from models.privacy import UserConsent, ConsentAuditLog, PrivacyPreference  # noqa: F401
 from models.impact import MatchEvent, ParticipationRecord  # noqa: F401
+from models.charity_event import (  # noqa: F401
+    CharityEvent,
+    CharityEventCommunity,
+    CharityEventParticipant,
+)
 
 SQLALCHEMY_TEST_DATABASE_URL = "sqlite:///:memory:"
 

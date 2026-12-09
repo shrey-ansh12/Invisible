@@ -25,6 +25,7 @@ from routers.privacy import router as privacy_router
 from routers.matching import router as matching_router
 from routers.intelligence import router as intelligence_router
 from routers.impact import router as impact_router
+from routers.charity_event import router as charity_event_router
 
 logger = logging.getLogger(__name__)
 BACKEND_DIR = Path(__file__).resolve().parent
@@ -114,6 +115,7 @@ app.include_router(privacy_router)
 app.include_router(matching_router)
 app.include_router(intelligence_router)
 app.include_router(impact_router)
+app.include_router(charity_event_router)
 
 
 @app.get("/")

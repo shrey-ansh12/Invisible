@@ -91,6 +91,7 @@ export interface LocaleDictionary {
     checkin: string;
     radar: string;
     hub: string;
+    charity: string;
     impact: string;
     privacy: string;
   };
@@ -162,6 +163,7 @@ const en: LocaleDictionary = {
     checkin: "Check in",
     radar: "Inclusion map",
     hub: "Communities",
+    charity: "Charity events",
     impact: "Impact",
     privacy: "Privacy",
   },
@@ -257,6 +259,7 @@ const de: LocaleDictionary = {
     checkin: "Check in",
     radar: "Inklusionskarte",
     hub: "Gruppen",
+    charity: "Wohltätigkeit",
     impact: "Wirkung",
     privacy: "Datenschutz",
   },
@@ -352,6 +355,7 @@ const hi: LocaleDictionary = {
     checkin: "चेक इन",
     radar: "समावेशन मानचित्र",
     hub: "समुदाय",
+    charity: "चैरिटी कार्यक्रम",
     impact: "प्रभाव",
     privacy: "गोपनीयता",
   },
@@ -447,6 +451,7 @@ const es: LocaleDictionary = {
     checkin: "Registro",
     radar: "Mapa inclusivo",
     hub: "Comunidades",
+    charity: "Eventos benéficos",
     impact: "Impacto",
     privacy: "Privacidad",
   },
@@ -542,6 +547,7 @@ const tr: LocaleDictionary = {
     checkin: "Katılım",
     radar: "Kapsayıcılık Haritası",
     hub: "Topluluklar",
+    charity: "Yardım Etkinlikleri",
     impact: "Etki",
     privacy: "Gizlilik",
   },
@@ -637,6 +643,7 @@ const uk: LocaleDictionary = {
     checkin: "Чек-ін",
     radar: "Карта інклюзії",
     hub: "Спільноти",
+    charity: "Благодійні події",
     impact: "Вплив",
     privacy: "Приватність",
   },

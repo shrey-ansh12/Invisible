@@ -11,6 +11,7 @@ from models.resource import Resource
 from models.membership import CommunityMembership
 from models.privacy import UserConsent, ConsentAuditLog, PrivacyPreference
 from models.impact import MatchEvent, ParticipationRecord
+from models.charity_event import CharityEvent, CharityEventCommunity, CharityEventParticipant
 
 # Create all registered database tables
 Base.metadata.create_all(bind=engine)

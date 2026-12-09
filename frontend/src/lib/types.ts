@@ -309,6 +309,75 @@ export interface ImpactSummaryResponse {
 
 export type BasemapStyle = "esri" | "light" | "dark" | "satellite" | "osm";
 
+export type CharityEventOrganizationMode = "independent" | "collaborative";
+export type CharityEventStatus = "upcoming" | "completed" | "cancelled";
+
+export interface CollaboratingCommunity {
+  id: number;
+  name: string;
+  category: string | null;
+  city: string | null;
+}
+
+export interface CharityEventResponse {
+  id: number;
+  title: string;
+  description: string | null;
+  event_date: string;
+  event_time: string;
+  location: string;
+  event_type: string;
+  cause: string;
+  organization_mode: CharityEventOrganizationMode;
+  partner_ngo_name: string | null;
+  status: CharityEventStatus;
+  created_by: number;
+  organizer_username: string;
+  participant_count: number;
+  is_joined: boolean;
+  collaborating_communities: CollaboratingCommunity[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CharityEventCreate {
+  title: string;
+  description?: string | null;
+  event_date: string;
+  event_time: string;
+  location: string;
+  event_type: string;
+  cause: string;
+  organization_mode: CharityEventOrganizationMode;
+  partner_ngo_name?: string | null;
+  community_ids?: number[];
+}
+
+export interface CharityEventUpdate {
+  title?: string;
+  description?: string | null;
+  event_date?: string;
+  event_time?: string;
+  location?: string;
+  event_type?: string;
+  cause?: string;
+  organization_mode?: CharityEventOrganizationMode;
+  partner_ngo_name?: string | null;
+  community_ids?: number[];
+  status?: CharityEventStatus;
+}
+
+export interface CharityEventParticipantView {
+  participant_id: number;
+  user_id: number;
+  username: string;
+  display_name: string | null;
+  role: string | null;
+  status: string;
+  joined_at: string;
+  left_at: string | null;
+}
+
 export type AppLocale =
   | "en"
   | "de"
@@ -357,5 +426,6 @@ export type WorkspaceTab =
   | "checkin"
   | "radar"
   | "hub"
+  | "charity"
   | "impact"
   | "privacy";

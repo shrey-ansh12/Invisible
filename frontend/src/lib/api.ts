@@ -6,6 +6,10 @@ import {
 } from "./demo-data";
 import {
   AccountDeletionPolicyResponse,
+  CharityEventCreate,
+  CharityEventParticipantView,
+  CharityEventResponse,
+  CharityEventUpdate,
   CheckInCreate,
   CheckInResponse,
   CommunityCreate,
@@ -644,6 +648,218 @@ class InvisibleApiClient {
     });
     this.logout();
     return res;
+  }
+
+  async getCharityEvents(): Promise<CharityEventResponse[]> {
+    if (this.mode === "demo") {
+      return [...this.demoState.charityEvents];
+    }
+    return this.request<CharityEventResponse[]>("/charity-events/");
+  }
+
+  async getCharityEvent(eventId: number): Promise<CharityEventResponse> {
+    if (this.mode === "demo") {
+      const found = this.demoState.charityEvents.find((e) => e.id === eventId);
+      if (!found) throw new Error("Charity event not found");
+      return found;
+    }
+    return this.request<CharityEventResponse>(`/charity-events/${eventId}`);
+  }
+
+  async createCharityEvent(
+    payload: CharityEventCreate
+  ): Promise<CharityEventResponse> {
+    if (this.mode === "demo") {
+      const now = new Date().toISOString();
+      const id =
+        this.demoState.charityEvents.reduce((max, e) => Math.max(max, e.id), 700) + 1;
+      const communityIds = payload.organization_mode === "collaborative"
+        ? payload.community_ids || []
+        : [];
+      const collaborating = this.demoState.communities
+        .filter((c) => communityIds.includes(c.id) && c.is_active)
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          category: c.category,
+          city: c.city,
+        }));
+      const created: CharityEventResponse = {
+        id,
+        title: payload.title,
+        description: payload.description ?? null,
+        event_date: payload.event_date,
+        event_time: payload.event_time,
+        location: payload.location,
+        event_type: payload.event_type,
+        cause: payload.cause,
+        organization_mode: payload.organization_mode,
+        partner_ngo_name:
+          payload.organization_mode === "collaborative"
+            ? payload.partner_ngo_name ?? null
+            : null,
+        status: "upcoming",
+        created_by: this.demoState.user.id,
+        organizer_username: this.demoState.user.username,
+        participant_count: 0,
+        is_joined: false,
+        collaborating_communities: collaborating,
+        created_at: now,
+        updated_at: now,
+      };
+      this.demoState.charityEvents = [created, ...this.demoState.charityEvents];
+      this.demoState.charityEventParticipants[id] = [];
+      return created;
+    }
+    return this.request<CharityEventResponse>("/charity-events/", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async updateCharityEvent(
+    eventId: number,
+    payload: CharityEventUpdate
+  ): Promise<CharityEventResponse> {
+    if (this.mode === "demo") {
+      const now = new Date().toISOString();
+      let updatedEvent: CharityEventResponse | undefined;
+      this.demoState.charityEvents = this.demoState.charityEvents.map((ev) => {
+        if (ev.id !== eventId) return ev;
+        const nextMode = payload.organization_mode ?? ev.organization_mode;
+        const nextCommunityIds =
+          nextMode === "independent"
+            ? []
+            : payload.community_ids ?? ev.collaborating_communities.map((c) => c.id);
+        const collaborating = this.demoState.communities
+          .filter((c) => nextCommunityIds.includes(c.id) && c.is_active)
+          .map((c) => ({
+            id: c.id,
+            name: c.name,
+            category: c.category,
+            city: c.city,
+          }));
+        updatedEvent = {
+          ...ev,
+          ...payload,
+          organization_mode: nextMode,
+          partner_ngo_name:
+            nextMode === "independent"
+              ? null
+              : payload.partner_ngo_name !== undefined
+              ? payload.partner_ngo_name
+              : ev.partner_ngo_name,
+          collaborating_communities: collaborating,
+          updated_at: now,
+        };
+        return updatedEvent;
+      });
+      if (!updatedEvent) throw new Error("Charity event not found");
+      return updatedEvent;
+    }
+    return this.request<CharityEventResponse>(`/charity-events/${eventId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  async cancelCharityEvent(eventId: number): Promise<CharityEventResponse> {
+    if (this.mode === "demo") {
+      const target = this.demoState.charityEvents.find((e) => e.id === eventId);
+      if (!target) throw new Error("Charity event not found");
+      if (target.status === "completed") {
+        throw new Error("Completed events cannot be cancelled");
+      }
+      if (target.status === "cancelled") {
+        throw new Error("Event is already cancelled");
+      }
+      return this.updateCharityEvent(eventId, { status: "cancelled" });
+    }
+    return this.request<CharityEventResponse>(
+      `/charity-events/${eventId}/cancel`,
+      { method: "POST" }
+    );
+  }
+
+  async joinCharityEvent(
+    eventId: number,
+    role?: string
+  ): Promise<CharityEventResponse> {
+    if (this.mode === "demo") {
+      const target = this.demoState.charityEvents.find((e) => e.id === eventId);
+      if (!target) throw new Error("Charity event not found");
+      if (target.status !== "upcoming") {
+        throw new Error(`Cannot join an event with status '${target.status}'`);
+      }
+      const list = this.demoState.charityEventParticipants[eventId] || [];
+      const existing = list.find((p) => p.user_id === this.demoState.user.id);
+      const now = new Date().toISOString();
+      if (existing && existing.status === "joined") {
+        throw new Error("Already joined this charity event");
+      }
+      if (existing) {
+        existing.status = "joined";
+        existing.role = role || "Volunteer";
+        existing.joined_at = now;
+        existing.left_at = null;
+      } else {
+        list.push({
+          participant_id: Math.floor(Math.random() * 9000) + 950,
+          user_id: this.demoState.user.id,
+          username: this.demoState.user.username,
+          display_name: this.demoState.profile.display_name,
+          role: role || "Volunteer",
+          status: "joined",
+          joined_at: now,
+          left_at: null,
+        });
+      }
+      this.demoState.charityEventParticipants[eventId] = list;
+      const count = list.filter((p) => p.status === "joined").length;
+      target.participant_count = count;
+      target.is_joined = true;
+      return { ...target };
+    }
+    return this.request<CharityEventResponse>(
+      `/charity-events/${eventId}/join`,
+      {
+        method: "POST",
+        body: JSON.stringify(role ? { role } : {}),
+      }
+    );
+  }
+
+  async leaveCharityEvent(eventId: number): Promise<CharityEventResponse> {
+    if (this.mode === "demo") {
+      const target = this.demoState.charityEvents.find((e) => e.id === eventId);
+      if (!target) throw new Error("Charity event not found");
+      const list = this.demoState.charityEventParticipants[eventId] || [];
+      const existing = list.find(
+        (p) => p.user_id === this.demoState.user.id && p.status === "joined"
+      );
+      if (!existing) throw new Error("Active participation not found");
+      existing.status = "left";
+      existing.left_at = new Date().toISOString();
+      target.participant_count = list.filter((p) => p.status === "joined").length;
+      target.is_joined = false;
+      return { ...target };
+    }
+    return this.request<CharityEventResponse>(
+      `/charity-events/${eventId}/leave`,
+      { method: "DELETE" }
+    );
+  }
+
+  async getCharityEventParticipants(
+    eventId: number
+  ): Promise<CharityEventParticipantView[]> {
+    if (this.mode === "demo") {
+      const list = this.demoState.charityEventParticipants[eventId] || [];
+      return list.filter((p) => p.status === "joined");
+    }
+    return this.request<CharityEventParticipantView[]>(
+      `/charity-events/${eventId}/participants`
+    );
   }
 }
 
