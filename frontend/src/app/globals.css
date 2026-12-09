@@ -1,37 +1,45 @@
 @import "tailwindcss";
 
+/* Default: Warm Editorial Nonprofit Palette */
 :root {
-  --bg-canvas: #0e0d0b;
-  --bg-surface: #181714;
-  --bg-elevated: #22201c;
-  --bg-muted: #2d2a25;
-  --border-subtle: #33302a;
-  --text-primary: #f4f1ea;
-  --text-secondary: #a39e93;
-  --accent-teal: #e07a5f;
-  --accent-emerald: #81b29a;
-  --accent-indigo: #d4a373;
-  --accent-amber: #e9c46a;
-  --accent-coral: #f87171;
-  --hero-grad-start: #f4f1ea;
-  --hero-grad-end: #a39e93;
+  --bg-canvas: #faf7f2;
+  --bg-surface: #ffffff;
+  --bg-elevated: #f2ede4;
+  --bg-muted: #e6dfd2;
+  --border-subtle: #e4dccf;
+  --text-primary: #1f2421;
+  --text-secondary: #565e57;
+  --accent-teal: #1b4d3e;
+  --accent-emerald: #2c6e63;
+  --accent-indigo: #c86d44;
+  --accent-amber: #b7832f;
+  --accent-coral: #b9382c;
+  --hero-grad-start: #1f2421;
+  --hero-grad-end: #1b4d3e;
 }
 
-html.light-theme {
-  --bg-canvas: #f3efe6;
-  --bg-surface: #faf8f4;
-  --bg-elevated: #eae4d8;
-  --bg-muted: #dfd8c9;
-  --border-subtle: #d6cfc0;
-  --text-primary: #1c1b17;
-  --text-secondary: #5c584f;
-  --accent-teal: #c45538;
-  --accent-emerald: #2e6f56;
-  --accent-indigo: #8c5e3c;
-  --accent-amber: #a67c20;
-  --accent-coral: #be123c;
-  --hero-grad-start: #1c1b17;
-  --hero-grad-end: #5c584f;
+/* Optional Warm Dark Sanctuary Mode */
+html.dark-theme {
+  --bg-canvas: #131614;
+  --bg-surface: #1b201d;
+  --bg-elevated: #232925;
+  --bg-muted: #2e3630;
+  --border-subtle: #343d37;
+  --text-primary: #f4f1ea;
+  --text-secondary: #adb5ae;
+  --accent-teal: #5ea38c;
+  --accent-emerald: #7ab8a5;
+  --accent-indigo: #e0865d;
+  --accent-amber: #e2b86b;
+  --accent-coral: #ef7d72;
+  --hero-grad-start: #f4f1ea;
+  --hero-grad-end: #adb5ae;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 html.comfort-read {
@@ -42,63 +50,72 @@ html.comfort-read {
   --color-background: var(--bg-canvas);
   --color-foreground: var(--text-primary);
   --font-sans: var(--font-geist-sans);
+  --font-serif: var(--font-editorial-serif);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
   font-style: normal;
   overflow-x: hidden;
   transition: background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
     color 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* B1 Named Text Styles */
+/* Editorial Serif Display Headings + Clean Humanist Body Hierarchy */
 .heading-1 {
-  @apply text-4xl sm:text-6xl font-semibold tracking-tight;
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  @apply text-3xl sm:text-5xl font-medium tracking-tight leading-[1.12];
   text-wrap: balance;
 }
 .heading-2 {
-  @apply text-3xl sm:text-5xl font-semibold tracking-tight;
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  @apply text-2xl sm:text-4xl font-medium tracking-tight leading-[1.16];
   text-wrap: balance;
 }
 .heading-3 {
-  @apply text-2xl sm:text-4xl font-semibold tracking-tight;
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  @apply text-2xl sm:text-3xl font-medium tracking-tight leading-[1.2];
   text-wrap: balance;
 }
 .heading-4 {
-  @apply text-3xl font-semibold tracking-tight;
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  @apply text-2xl sm:text-3xl font-medium tracking-tight leading-[1.2];
   text-wrap: balance;
 }
 .heading-5 {
-  @apply text-2xl font-semibold;
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  @apply text-2xl font-medium leading-[1.25];
   text-wrap: balance;
 }
 .heading-6 {
-  @apply text-xl font-semibold;
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  @apply text-xl font-medium leading-[1.28];
   text-wrap: balance;
 }
 
 .title-1 {
-  @apply text-xl font-medium;
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  @apply text-xl font-medium leading-snug;
   text-wrap: balance;
 }
 .title-2 {
-  @apply text-lg font-medium;
+  font-family: var(--font-editorial-serif), Georgia, serif;
+  @apply text-lg font-medium leading-snug;
   text-wrap: balance;
 }
 .title-3 {
-  @apply text-base font-medium;
+  @apply text-base font-semibold;
   text-wrap: balance;
 }
 .title-4 {
-  @apply text-sm font-medium;
+  @apply text-sm font-semibold;
   text-wrap: balance;
 }
 .title-5 {
-  @apply text-xs font-medium;
+  @apply text-xs font-semibold;
   text-wrap: balance;
 }
 
@@ -111,7 +128,7 @@ body {
   text-wrap: pretty;
 }
 .body-3 {
-  @apply text-base font-normal;
+  @apply text-base font-normal leading-relaxed;
   text-wrap: pretty;
 }
 .body-4 {
@@ -123,15 +140,15 @@ body {
   text-wrap: pretty;
 }
 .body-6 {
-  @apply text-sm font-normal;
+  @apply text-sm font-normal leading-relaxed;
   text-wrap: pretty;
 }
 
 .button-lg {
-  @apply text-lg font-semibold;
+  @apply text-base font-semibold;
 }
 .button-md {
-  @apply text-base font-semibold;
+  @apply text-sm sm:text-base font-semibold;
 }
 .button-sm {
   @apply text-sm font-semibold;
@@ -156,22 +173,16 @@ body {
   @apply text-xs font-normal;
 }
 
-/* B5 Hero Text Gradient (only place gradient is permitted) */
+/* Crisp Editorial Heading Ink (replaces SaaS gradient fade) */
 .hero-heading-text {
-  background-image: linear-gradient(
-    90deg,
-    var(--hero-grad-start) 0%,
-    var(--hero-grad-end) 100%
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--text-primary);
 }
 
-/* Flat Surface Cards (B4: flat backgrounds, full perimeter border) */
+/* Clean Warm Paper & Oat Surfaces */
 .surface-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
+  box-shadow: 0 2px 10px rgba(31, 36, 33, 0.035);
 }
 
 .surface-elevated {
@@ -180,19 +191,15 @@ body {
 }
 
 .floating-nav-surface {
-  background-color: color-mix(in srgb, var(--bg-surface) 78%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .mobile-menu-surface {
-  background-color: color-mix(in srgb, var(--bg-canvas) 94%, transparent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background-color: var(--bg-canvas);
 }
 
-/* B9 Focus ring on interactive elements */
+/* Focus ring on interactive elements */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -202,7 +209,6 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
-/* Base motion curve transition utility */
 .motion-base {
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -231,7 +237,7 @@ select:focus-visible {
 
 /* Leaflet map theme overrides */
 .leaflet-container {
-  background: var(--bg-canvas);
+  background: var(--bg-elevated);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
@@ -240,14 +246,14 @@ select:focus-visible {
   background: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 28px rgba(31, 36, 33, 0.14);
 }
 
 .leaflet-popup-close-button {
   color: var(--text-secondary) !important;
 }
 
-/* Warm Earth & Terracotta / Sage accent remapping (invisible-blush palette) */
+/* Map existing utility classes seamlessly to Warm Editorial Nonprofit palette */
 .text-teal-400,
 .text-teal-300 {
   color: var(--accent-teal) !important;
@@ -257,10 +263,10 @@ select:focus-visible {
   background-color: var(--accent-teal) !important;
 }
 .hover\:bg-teal-400:hover {
-  background-color: #ea8c73 !important;
+  background-color: #143b2f !important;
 }
-html.light-theme .hover\:bg-teal-400:hover {
-  background-color: #ad462b !important;
+html.dark-theme .hover\:bg-teal-400:hover {
+  background-color: #72b69f !important;
 }
 .border-teal-400,
 .border-teal-500\/40 {
@@ -275,20 +281,37 @@ html.light-theme .hover\:bg-teal-400:hover {
   background-color: var(--accent-emerald) !important;
 }
 .hover\:bg-emerald-400:hover {
-  background-color: #93bfa9 !important;
+  background-color: #21574e !important;
 }
-html.light-theme .hover\:bg-emerald-400:hover {
-  background-color: #245a45 !important;
+html.dark-theme .hover\:bg-emerald-400:hover {
+  background-color: #8fc8b6 !important;
 }
 .border-emerald-500\/30 {
   border-color: color-mix(in srgb, var(--accent-emerald) 35%, transparent) !important;
 }
 
-.text-indigo-400 {
+.text-indigo-400,
+.text-indigo-300 {
   color: var(--accent-indigo) !important;
+}
+.bg-indigo-500,
+.bg-indigo-400 {
+  background-color: var(--accent-indigo) !important;
 }
 .border-indigo-500\/40 {
   border-color: color-mix(in srgb, var(--accent-indigo) 40%, transparent) !important;
+}
+.bg-teal-500\/15 {
+  background-color: color-mix(in srgb, var(--accent-teal) 14%, transparent) !important;
+}
+.bg-emerald-500\/15 {
+  background-color: color-mix(in srgb, var(--accent-emerald) 14%, transparent) !important;
+}
+.bg-indigo-500\/15 {
+  background-color: color-mix(in srgb, var(--accent-indigo) 14%, transparent) !important;
+}
+.bg-rose-500\/15 {
+  background-color: color-mix(in srgb, var(--accent-coral) 14%, transparent) !important;
 }
 
 .text-amber-400,
@@ -314,10 +337,11 @@ html.light-theme .hover\:bg-emerald-400:hover {
   border-color: color-mix(in srgb, var(--accent-coral) 40%, transparent) !important;
 }
 
-html.light-theme .bg-teal-500.text-black,
-html.light-theme .bg-emerald-500.text-black,
-html.light-theme .bg-rose-500.text-black {
+/* Ensure button labels stay high-contrast white on deep forest/sage/terracotta in light mode */
+html:not(.dark-theme) .bg-teal-500.text-black,
+html:not(.dark-theme) .bg-teal-400.text-black,
+html:not(.dark-theme) .bg-emerald-500.text-black,
+html:not(.dark-theme) .bg-emerald-400.text-black,
+html:not(.dark-theme) .bg-rose-500.text-black {
   color: #ffffff !important;
 }
-
-

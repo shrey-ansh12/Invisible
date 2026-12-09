@@ -7,6 +7,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
+import { MotionConfig } from "framer-motion";
 import { invisibleApi, SessionMode } from "@/lib/api";
 import { LOCALES, LocaleDictionary } from "@/lib/i18n";
 import {
@@ -73,7 +74,7 @@ interface AppContextValue {
 
   toasts: ToastMessage[];
   notify: (title: string, tone?: ToastMessage["tone"]) => void;
-  enterDemoSandbox: () => Promise<void>;
+  enterDemoSandbox: (initialTab?: WorkspaceTab) => Promise<void>;
   loginLive: (email: string, password: string) => Promise<void>;
   registerLive: (email: string, username: string, password: string) => Promise<void>;
   signOut: () => void;
@@ -90,7 +91,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     dbConnected: false,
   });
   const [locale, setLocale] = useState<AppLocale>("en");
-  const [isLight, setIsLight] = useState(false);
+  const [isLight, setIsLight] = useState(true);
   const [comfortRead, setComfortRead] = useState(false);
   const [perspective, setPerspective] = useState<ViewPerspective>("individual");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
@@ -141,6 +142,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle("light-theme", isLight);
+    document.documentElement.classList.toggle("dark-theme", !isLight);
   }, [isLight]);
 
   useEffect(() => {
@@ -227,13 +229,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [refreshAll]);
 
-  const enterDemoSandbox = useCallback(async () => {
-    invisibleApi.setMode("demo");
-    setSessionMode("demo");
-    setIsAuthenticated(true);
-    await refreshAll();
-    notify("Entered interactive sandbox for India to Munich persona.", "teal");
-  }, [notify, refreshAll]);
+  const enterDemoSandbox = useCallback(
+    async (initialTab: WorkspaceTab = "overview") => {
+      invisibleApi.setMode("demo");
+      setSessionMode("demo");
+      setActiveTab(initialTab);
+      setIsAuthenticated(true);
+      await refreshAll();
+      notify("Entered interactive workspace with sample community data.", "teal");
+    },
+    [notify, refreshAll]
+  );
 
   const loginLive = useCallback(
     async (email: string, password: string) => {
@@ -321,7 +327,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refreshAll,
       }}
     >
-      {children}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </AppContext.Provider>
   );
 }

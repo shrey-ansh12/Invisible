@@ -4,7 +4,6 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Compass,
-  GlobeHemisphereWest,
   Moon,
   SignIn,
   SignOut,
@@ -64,7 +63,7 @@ export function Navbar() {
           },
         },
         {
-          label: isLight ? "Dark sanctuary" : "Light theme",
+          label: isLight ? "Dark sanctuary" : "Warm light theme",
           action: () => {
             toggleLight();
             setMobileOpen(false);
@@ -80,9 +79,16 @@ export function Navbar() {
       ]
     : [
         {
-          label: dict.primaryCta,
+          label: "Find Your Community",
           action: () => {
-            enterDemoSandbox();
+            enterDemoSandbox("hub");
+            setMobileOpen(false);
+          },
+        },
+        {
+          label: "Charity & Volunteering",
+          action: () => {
+            enterDemoSandbox("charity");
             setMobileOpen(false);
           },
         },
@@ -101,7 +107,7 @@ export function Navbar() {
           },
         },
         {
-          label: isLight ? "Dark sanctuary" : "Light theme",
+          label: isLight ? "Dark sanctuary" : "Warm light theme",
           action: () => {
             toggleLight();
             setMobileOpen(false);
@@ -111,24 +117,40 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-4 z-40 flex w-full justify-center px-4">
+      <header className="floating-nav-surface sticky top-0 z-40 w-full">
         <nav
           aria-label="Primary navigation"
-          className="floating-nav-surface flex w-fit max-w-full items-center gap-3 rounded-2xl px-4 py-2"
+          className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8"
         >
           {/* Brand */}
-          <div className="flex items-center gap-2 pr-1">
-            <GlobeHemisphereWest
-              className="h-5 w-5 text-teal-400"
-              weight="duotone"
-            />
-            <span className="title-4 tracking-widest text-[var(--text-primary)]">
-              INVISIBLE
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
+              <svg viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden="true">
+                <circle cx="16" cy="16" r="13" stroke="var(--accent-teal)" strokeWidth="2" />
+                <circle
+                  cx="16"
+                  cy="16"
+                  r="5.5"
+                  fill="var(--accent-indigo)"
+                  fillOpacity="0.22"
+                  stroke="var(--accent-indigo)"
+                  strokeWidth="1.8"
+                />
+                <circle cx="16" cy="16" r="2.1" fill="var(--accent-teal)" />
+              </svg>
             </span>
+            <div className="leading-tight">
+              <span className="title-2 block tracking-wide text-[var(--accent-teal)]">
+                INVISIBLE
+              </span>
+              <span className="caption-5 hidden text-[var(--text-secondary)] sm:block">
+                Community &amp; Support
+              </span>
+            </div>
           </div>
 
           {/* Dual Perspective Toggle (when authenticated) */}
-          {isAuthenticated && (
+          {isAuthenticated ? (
             <div
               role="group"
               aria-label="Perspective mode"
@@ -155,16 +177,18 @@ export function Navbar() {
                     key={item.id}
                     type="button"
                     onClick={() => setPerspective(item.id)}
-                    className={`button-xsm relative z-10 flex items-center gap-1.5 rounded-lg px-3 py-1 transition-colors duration-300 ${
+                    className={`button-xsm relative z-10 flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors duration-200 ${
                       active
-                        ? "text-black"
+                        ? isLight
+                          ? "text-white"
+                          : "text-black"
                         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     {active && (
                       <motion.span
                         layoutId="perspective-pill"
-                        transition={{ duration: 0.5, ease: BASE_EASE }}
+                        transition={{ duration: 0.25, ease: BASE_EASE }}
                         className={`absolute inset-0 -z-10 rounded-lg ${
                           item.id === "organizer"
                             ? "bg-emerald-400"
@@ -178,38 +202,55 @@ export function Navbar() {
                 );
               })}
             </div>
+          ) : (
+            <div className="hidden items-center gap-5 lg:flex">
+              {[
+                { label: "Mission", href: "#mission" },
+                { label: "How it works", href: "#how-it-works" },
+                { label: "Communities", href: "#communities" },
+                { label: "Charity", href: "#charity" },
+              ].map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className="body-5 text-[var(--text-secondary)] transition-colors duration-200 hover:text-teal-400"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </div>
           )}
 
-          {/* Language Switcher (40 Languages) */}
-          <div className="surface-elevated hidden items-center rounded-xl px-2 py-1 sm:flex">
-            <select
-              aria-label="Language"
-              value={locale}
-              onChange={(e) => setLocale(e.target.value as AppLocale)}
-              className="button-xsm cursor-pointer bg-transparent text-[var(--text-primary)] outline-none"
-            >
-              {LANGUAGE_LIST.map((item) => (
-                <option
-                  key={item.code}
-                  value={item.code}
-                  className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                >
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Desktop Utility Controls */}
+          {/* Desktop Controls */}
           <div className="hidden items-center gap-2 sm:flex">
+            {/* Language Switcher (40 Languages) */}
+            <div className="surface-elevated flex items-center rounded-lg px-2 py-1.5">
+              <select
+                aria-label="Language"
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as AppLocale)}
+                className="button-xsm max-w-[140px] cursor-pointer bg-transparent text-[var(--text-primary)] outline-none"
+              >
+                {LANGUAGE_LIST.map((item) => (
+                  <option
+                    key={item.code}
+                    value={item.code}
+                    className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  >
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <button
               type="button"
               onClick={toggleComfortRead}
               title="Toggle larger comfort reading size"
               aria-pressed={comfortRead}
-              className={`surface-elevated button-xsm flex items-center gap-1 rounded-lg px-2 py-1.5 transition-colors duration-300 ${
+              className={`surface-elevated button-xsm flex h-8 items-center gap-1 rounded-lg px-2.5 transition-colors duration-300 ${
                 comfortRead
-                  ? "text-teal-400"
+                  ? "border-teal-400 text-teal-400"
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
@@ -219,7 +260,8 @@ export function Navbar() {
             <button
               type="button"
               onClick={toggleLight}
-              title={isLight ? "Switch to dark theme" : "Switch to light theme"}
+              title={isLight ? "Switch to dark sanctuary" : "Switch to warm light theme"}
+              aria-label={isLight ? "Switch to dark sanctuary" : "Switch to warm light theme"}
               className="surface-elevated flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-300 hover:text-[var(--text-primary)]"
             >
               {isLight ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
@@ -235,31 +277,40 @@ export function Navbar() {
                 <span>Exit</span>
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={openSignInModal}
-                className="surface-elevated button-sm flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[var(--text-primary)] transition-colors duration-300 hover:bg-[var(--bg-muted)]"
-              >
-                <SignIn className="h-4 w-4 text-teal-400" />
-                <span>Sign in</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={openSignInModal}
+                  className="surface-card button-sm flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[var(--text-primary)] transition-colors duration-200 hover:border-teal-400 hover:text-teal-400"
+                >
+                  <SignIn className="h-4 w-4 text-teal-400" />
+                  <span>Sign in</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => enterDemoSandbox("overview")}
+                  className="button-sm rounded-lg bg-teal-500 px-3.5 py-1.5 text-black transition-colors duration-200 hover:bg-teal-400"
+                >
+                  Open workspace
+                </button>
+              </>
             )}
           </div>
 
-          {/* Animated Menu Icon Toggle (Mobile) */}
+          {/* Mobile Menu Toggle */}
           <button
             type="button"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
-            className="surface-elevated flex h-8 w-8 flex-col items-center justify-center gap-1.5 rounded-lg sm:hidden"
+            className="surface-elevated flex h-9 w-9 flex-col items-center justify-center gap-1.5 rounded-lg sm:hidden"
           >
             <motion.span
               animate={{
                 rotate: mobileOpen ? 45 : 0,
                 y: mobileOpen ? 4 : 0,
               }}
-              transition={{ duration: 0.4, ease: BASE_EASE }}
+              transition={{ duration: 0.35, ease: BASE_EASE }}
               className="block h-0.5 w-4 rounded-full bg-[var(--text-primary)]"
             />
             <motion.span
@@ -267,7 +318,7 @@ export function Navbar() {
                 rotate: mobileOpen ? -45 : 0,
                 y: mobileOpen ? -4 : 0,
               }}
-              transition={{ duration: 0.4, ease: BASE_EASE }}
+              transition={{ duration: 0.35, ease: BASE_EASE }}
               className="block h-0.5 w-4 rounded-full bg-[var(--text-primary)]"
             />
           </button>
@@ -281,21 +332,21 @@ export function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.35, ease: BASE_EASE }}
+            transition={{ duration: 0.3, ease: BASE_EASE }}
             className="mobile-menu-surface fixed inset-0 z-30 flex flex-col justify-center px-8 pt-16 sm:hidden"
           >
-            <div className="space-y-6">
+            <div className="space-y-5">
               {mobileLinks.map((item, idx) => (
                 <motion.button
                   key={item.label}
                   type="button"
                   onClick={item.action}
-                  initial={{ opacity: 0, y: 24 }}
+                  initial={{ opacity: 0, y: 18 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 12 }}
+                  exit={{ opacity: 0, y: 10 }}
                   transition={{
-                    duration: 0.5,
-                    delay: Math.min(idx * 0.06, 0.36),
+                    duration: 0.4,
+                    delay: Math.min(idx * 0.05, 0.3),
                     ease: BASE_EASE,
                   }}
                   className="heading-4 block w-full text-left text-[var(--text-primary)]"
@@ -304,12 +355,7 @@ export function Navbar() {
                 </motion.button>
               ))}
 
-              <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.36, ease: BASE_EASE }}
-                className="pt-4"
-              >
+              <div className="pt-4">
                 <select
                   aria-label="Language"
                   value={locale}
@@ -317,7 +363,7 @@ export function Navbar() {
                     setLocale(e.target.value as AppLocale);
                     setMobileOpen(false);
                   }}
-                  className="surface-elevated button-sm w-full rounded-xl px-3 py-2 text-[var(--text-primary)]"
+                  className="surface-elevated button-sm w-full rounded-xl px-3 py-2.5 text-[var(--text-primary)]"
                 >
                   {LANGUAGE_LIST.map((item) => (
                     <option key={item.code} value={item.code}>
@@ -325,7 +371,7 @@ export function Navbar() {
                     </option>
                   ))}
                 </select>
-              </motion.div>
+              </div>
             </div>
           </motion.div>
         )}

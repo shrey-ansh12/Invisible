@@ -25,6 +25,7 @@ export function DashboardOverview() {
     opportunityRadar,
     impactSummary,
     participations,
+    charityEvents,
     consents,
     refreshAll,
     notify,
@@ -563,6 +564,26 @@ export function DashboardOverview() {
                 No check ins yet. Save a quiet note whenever you want.
               </p>
             )}
+          </section>
+
+          {/* Upcoming Charity & Volunteering */}
+          <section className="surface-card rounded-xl p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="title-3 text-[var(--text-primary)]">
+                Charity &amp; volunteering
+              </h2>
+              <button
+                type="button"
+                onClick={() => setActiveTab("charity")}
+                className="caption-3 text-teal-400 hover:underline"
+              >
+                Explore events
+              </button>
+            </div>
+            <p className="body-6 mt-2 text-[var(--text-secondary)]">
+              {charityEvents.filter((e) => e.status === "upcoming").length}{" "}
+              upcoming community &amp; NGO drives open for volunteers.
+            </p>
           </section>
         </div>
       </div>

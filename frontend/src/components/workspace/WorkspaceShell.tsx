@@ -249,7 +249,7 @@ export function WorkspaceShell() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileSidebarOpen(false)}
-              className="fixed inset-0 bg-black/75"
+              className="fixed inset-0 bg-black/50"
             />
             <motion.aside
               initial={{ x: -260, opacity: 0 }}
@@ -310,10 +310,10 @@ export function WorkspaceShell() {
           <AnimatePresence mode="wait">
             <motion.div
               key={`${perspective}-${activeTab}`}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.3, ease: BASE_EASE }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.2, ease: BASE_EASE }}
             >
               {activeTab === "overview" && <DashboardOverview />}
               {activeTab === "matching" && <ExplainableMatching />}
