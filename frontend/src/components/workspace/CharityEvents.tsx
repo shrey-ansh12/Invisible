@@ -18,6 +18,7 @@ import {
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
+import { getCharityEventPhoto } from "@/lib/community-photos";
 import {
   CharityEventOrganizationMode,
   CharityEventParticipantView,
@@ -706,6 +707,7 @@ export function CharityEvents() {
             const isOrganizer =
               Boolean(user?.is_admin) || ev.created_by === user?.id;
             const canJoinOrLeave = ev.status === "upcoming" || ev.is_joined;
+            const photo = getCharityEventPhoto(ev, idx);
 
             return (
               <motion.article
@@ -717,36 +719,42 @@ export function CharityEvents() {
                   delay: Math.min(idx * 0.04, 0.25),
                   ease: BASE_EASE,
                 }}
-                className="surface-card flex flex-col justify-between rounded-2xl p-6"
+                className="surface-card flex flex-col justify-between overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span
-                      className={`caption-4 rounded-lg px-2.5 py-0.5 uppercase ${statusBadgeStyle(
-                        ev.status
-                      )}`}
-                    >
-                      {ev.status}
-                    </span>
-                    <span className="caption-4 rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[var(--text-secondary)]">
-                      {ev.event_type}
-                    </span>
-                  </div>
+                  <img
+                    src={photo.src}
+                    alt={photo.alt}
+                    className="aspect-[16/9] w-full object-cover"
+                  />
+                  <div className="p-6 pb-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`caption-4 rounded-lg px-2.5 py-0.5 uppercase ${statusBadgeStyle(
+                          ev.status
+                        )}`}
+                      >
+                        {ev.status}
+                      </span>
+                      <span className="caption-4 rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[var(--text-secondary)]">
+                        {ev.event_type}
+                      </span>
+                    </div>
 
-                  <h2 className="title-2 mt-3 text-[var(--text-primary)]">
-                    {ev.title}
-                  </h2>
-                  <p className="caption-3 mt-1 text-teal-400">
-                    Cause: {ev.cause}
-                  </p>
-
-                  {ev.description && (
-                    <p className="body-6 mt-2 line-clamp-3 text-[var(--text-secondary)]">
-                      {ev.description}
+                    <h2 className="title-2 mt-3 text-[var(--text-primary)]">
+                      {ev.title}
+                    </h2>
+                    <p className="caption-3 mt-1 text-teal-400">
+                      Cause: {ev.cause}
                     </p>
-                  )}
 
-                  <div className="mt-4 space-y-1.5 text-[var(--text-secondary)]">
+                    {ev.description && (
+                      <p className="body-6 mt-2 line-clamp-3 text-[var(--text-secondary)]">
+                        {ev.description}
+                      </p>
+                    )}
+
+                    <div className="mt-4 space-y-1.5 text-[var(--text-secondary)]">
                     <div className="caption-4 flex items-center gap-2">
                       <Calendar className="h-3.5 w-3.5 text-teal-400" />
                       <span>{ev.event_date}</span>
@@ -797,9 +805,10 @@ export function CharityEvents() {
                       </>
                     )}
                   </div>
+                  </div>
                 </div>
 
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-6 pb-6 pt-4">
                   <button
                     type="button"
                     onClick={() => setSelectedEventId(ev.id)}

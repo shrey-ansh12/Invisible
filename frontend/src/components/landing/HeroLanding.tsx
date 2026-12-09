@@ -79,6 +79,17 @@ const FEATURED_COMMUNITIES = [
     image: "/images/outdoor-walk.jpg",
     alt: "People walking together along a sunlit tree-lined park pathway",
   },
+  {
+    category: "Sports & Activity",
+    city: "Munich",
+    title: "English Garden Weekend Badminton",
+    description:
+      "Friendly casual doubles in the park for newcomers, students, and neighbors who connect best through shared movement.",
+    schedule: "Saturdays · Mornings",
+    privacyNote: "No public attendance leaderboard—show up at your own pace.",
+    image: "/images/sports-badminton.jpg",
+    alt: "Neighbors playing outdoor badminton together on a grassy park court",
+  },
 ];
 
 const SAMPLE_STORIES = [
@@ -324,8 +335,8 @@ export function HeroLanding() {
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
           <div className="surface-card overflow-hidden rounded-xl lg:col-span-5">
             <img
-              src="/images/mission-circle.jpg"
-              alt="Students studying together around a warm wooden library table"
+              src="/images/mission-gathering.jpg"
+              alt="Two neighbors conversing warmly over iced coffee by a sunlit window"
               className="aspect-[4/3] w-full object-cover"
             />
           </div>
@@ -432,7 +443,7 @@ export function HeroLanding() {
             </button>
           </div>
 
-          <div className="mt-8 grid gap-6 md:grid-cols-3">
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {FEATURED_COMMUNITIES.map((item, idx) => (
               <motion.article
                 key={item.title}
@@ -593,6 +604,9 @@ export function HeroLanding() {
               alt="Volunteers organizing food packages for a community charity distribution"
               className="aspect-[4/3] w-full object-cover"
             />
+            <p className="border-t border-[var(--border-subtle)] px-4 py-2 caption-5 text-[var(--text-secondary)]">
+              Illustrative volunteering scene via Unsplash (does not depict live user events).
+            </p>
           </div>
         </div>
       </motion.section>
@@ -624,16 +638,43 @@ export function HeroLanding() {
           </span>
         </div>
 
-        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {SAMPLE_IMPACT_METRICS.map((m) => (
-            <div key={m.label} className="surface-card rounded-xl p-5">
-              <p className="heading-3 font-serif text-teal-400">{m.value}</p>
-              <p className="body-4 mt-2 text-[var(--text-primary)]">{m.label}</p>
-              <p className="caption-5 mt-1 text-[var(--text-secondary)]">
-                {m.note}
+        <div className="mt-8 grid items-stretch gap-6 lg:grid-cols-12">
+          <div className="surface-card flex flex-col overflow-hidden rounded-xl lg:col-span-5">
+            <img
+              src="/images/impact-community.jpg"
+              alt="Volunteers carrying and sorting boxes of fresh food together for neighborhood distribution"
+              className="aspect-[4/3] w-full object-cover"
+            />
+            <div className="flex-1 p-4">
+              <span className="caption-4 inline-block rounded-md bg-[var(--bg-elevated)] px-2.5 py-0.5 text-amber-500">
+                Illustrative Photography
+              </span>
+              <p className="caption-5 mt-2 text-[var(--text-secondary)]">
+                Authentic stock photography (Unsplash) illustrating mutual-aid
+                collaboration. Real member photos are never published without
+                explicit consent.
               </p>
             </div>
-          ))}
+          </div>
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:col-span-7">
+            {SAMPLE_IMPACT_METRICS.map((m) => (
+              <div
+                key={m.label}
+                className="surface-card flex flex-col justify-between rounded-xl p-5"
+              >
+                <div>
+                  <p className="heading-3 font-serif text-teal-400">{m.value}</p>
+                  <p className="body-4 mt-2 text-[var(--text-primary)]">
+                    {m.label}
+                  </p>
+                </div>
+                <p className="caption-5 mt-3 text-[var(--text-secondary)]">
+                  {m.note}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
       </motion.section>
 
@@ -740,6 +781,12 @@ export function HeroLanding() {
             <p className="caption-2 mt-1 max-w-md text-[var(--text-secondary)]">
               Privacy-first community connection and neighborhood support. One
               world. No one invisible.
+            </p>
+            <p className="caption-5 mt-2 max-w-xl text-[var(--text-secondary)]">
+              Illustrative photography via Unsplash License (Brooke Cagle, Joel
+              Muniz, Jaykumar Bherwani, Khanh Do). Photos represent shared
+              community themes, not actual INVISIBLE members or private
+              check-ins.
             </p>
           </div>
 

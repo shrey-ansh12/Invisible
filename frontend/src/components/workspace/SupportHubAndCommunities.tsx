@@ -14,6 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
+import { getCommunityPhoto } from "@/lib/community-photos";
 
 const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -230,6 +231,7 @@ export function SupportHubAndCommunities() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {filteredCommunities.map((c, idx) => {
               const joined = joinedIds.has(c.id);
+              const photo = getCommunityPhoto(c, idx);
               return (
                 <motion.article
                   key={c.id}
@@ -240,57 +242,66 @@ export function SupportHubAndCommunities() {
                     delay: idx * 0.04,
                     ease: BASE_EASE,
                   }}
-                  className="surface-card flex flex-col justify-between rounded-2xl p-6"
+                  className="surface-card flex flex-col justify-between overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
                 >
                   <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      {c.category && (
-                        <span className="caption-4 rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 text-indigo-400">
-                          {c.category}
-                        </span>
-                      )}
-                      {c.city && (
-                        <span className="caption-4 inline-flex items-center gap-1 text-[var(--text-secondary)]">
-                          <MapPin className="h-3.5 w-3.5 text-teal-400" />
-                          {c.city}
-                        </span>
-                      )}
+                    <img
+                      src={photo.src}
+                      alt={photo.alt}
+                      className="aspect-[16/10] w-full object-cover"
+                    />
+                    <div className="p-6 pb-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {c.category && (
+                          <span className="caption-4 rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 text-indigo-400">
+                            {c.category}
+                          </span>
+                        )}
+                        {c.city && (
+                          <span className="caption-4 inline-flex items-center gap-1 text-[var(--text-secondary)]">
+                            <MapPin className="h-3.5 w-3.5 text-teal-400" />
+                            {c.city}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="title-3 mt-3 text-[var(--text-primary)]">
+                        {c.name}
+                      </h3>
+                      <p className="body-6 mt-2 text-[var(--text-secondary)]">
+                        {c.description ||
+                          "Community circle open for voluntary participation."}
+                      </p>
                     </div>
-                    <h3 className="title-3 mt-3 text-[var(--text-primary)]">
-                      {c.name}
-                    </h3>
-                    <p className="body-6 mt-2 text-[var(--text-secondary)]">
-                      {c.description ||
-                        "Community circle open for voluntary participation."}
-                    </p>
                   </div>
 
-                  <div className="surface-elevated mt-4 flex items-center justify-between rounded-xl px-3 py-2">
-                    <span className="caption-5 text-[var(--text-secondary)]">
-                      {c.availability?.days?.length
-                        ? c.availability.days.join(", ").toUpperCase()
-                        : "Flexible schedule"}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={busyId === c.id}
-                      onClick={() => handleToggleMembership(c.id, joined)}
-                      className={`button-xsm rounded-lg px-3 py-1.5 transition-colors duration-300 ${
-                        joined
-                          ? "bg-[var(--bg-muted)] text-emerald-400"
-                          : "bg-teal-500 text-black hover:bg-teal-400"
-                      }`}
-                    >
-                      {busyId === c.id ? (
-                        "..."
-                      ) : joined ? (
-                        <span className="inline-flex items-center gap-1">
-                          <UserCheck className="h-3.5 w-3.5" /> Joined
-                        </span>
-                      ) : (
-                        "Join"
-                      )}
-                    </button>
+                  <div className="p-6 pt-4">
+                    <div className="surface-elevated flex items-center justify-between rounded-xl px-3 py-2">
+                      <span className="caption-5 text-[var(--text-secondary)]">
+                        {c.availability?.days?.length
+                          ? c.availability.days.join(", ").toUpperCase()
+                          : "Flexible schedule"}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={busyId === c.id}
+                        onClick={() => handleToggleMembership(c.id, joined)}
+                        className={`button-xsm rounded-lg px-3 py-1.5 transition-colors duration-300 ${
+                          joined
+                            ? "bg-[var(--bg-muted)] text-emerald-400"
+                            : "bg-teal-500 text-black hover:bg-teal-400"
+                        }`}
+                      >
+                        {busyId === c.id ? (
+                          "..."
+                        ) : joined ? (
+                          <span className="inline-flex items-center gap-1">
+                            <UserCheck className="h-3.5 w-3.5" /> Joined
+                          </span>
+                        ) : (
+                          "Join"
+                        )}
+                      </button>
+                    </div>
                   </div>
                 </motion.article>
               );
