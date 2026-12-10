@@ -13,7 +13,6 @@ import {
 } from "@/lib/types";
 
 interface RealInclusionLeafletMapProps {
-  isLight: boolean;
   basemapStyle?: BasemapStyle;
   gaps: ConnectionGapItem[];
   communities: CommunityResponse[];
@@ -33,10 +32,9 @@ interface RealInclusionLeafletMapProps {
 const ESRI_BASE = "https://server.arcgisonline.com/ArcGIS/rest/services";
 
 function getTileLayerSpecs(
-  basemapStyle: BasemapStyle | undefined,
-  isLight: boolean
+  basemapStyle: BasemapStyle | undefined
 ): Array<{ urls: string[]; attribution: string }> {
-  const effective: BasemapStyle = basemapStyle || (isLight ? "light" : "dark");
+  const effective: BasemapStyle = basemapStyle || "light";
 
   if (effective === "esri") {
     return [
@@ -85,7 +83,6 @@ function getTileLayerSpecs(
 }
 
 export default function RealInclusionLeafletMap({
-  isLight,
   basemapStyle = "esri",
   gaps,
   communities,
@@ -189,7 +186,7 @@ export default function RealInclusionLeafletMap({
       if (!tileGroup) return;
 
       tileGroup.clearLayers();
-      const specs = getTileLayerSpecs(basemapStyle, isLight);
+      const specs = getTileLayerSpecs(basemapStyle);
       for (const spec of specs) {
         for (const u of spec.urls) {
           L.tileLayer(u, {
@@ -199,7 +196,7 @@ export default function RealInclusionLeafletMap({
         }
       }
     })();
-  }, [basemapStyle, isLight, mapReady]);
+  }, [basemapStyle, mapReady]);
 
   useEffect(() => {
     if (!mapReady || !mapInstanceRef.current || !focusCoords) return;
@@ -231,7 +228,7 @@ export default function RealInclusionLeafletMap({
         radius: 10,
         color: "#ffffff",
         weight: 2.5,
-        fillColor: isLight ? "#c45538" : "#e07a5f",
+        fillColor: "#e0745e",
         fillOpacity: 0.95,
       });
       pin.bindPopup(
@@ -267,13 +264,9 @@ export default function RealInclusionLeafletMap({
 
           const color = gap.unmet_gap
             ? gap.demand_level === "very_high"
-              ? "#e11d48"
-              : isLight
-              ? "#a67c20"
-              : "#e9c46a"
-            : isLight
-            ? "#c45538"
-            : "#e07a5f";
+              ? "#c84b36"
+              : "#f4b13b"
+            : "#e0745e";
           const radius =
             gap.demand_level === "very_high"
               ? 18
@@ -313,13 +306,7 @@ export default function RealInclusionLeafletMap({
           const pos = jitterCoords(base, idx + 12, 0.024);
           bounds.push(pos);
 
-          const pinColor = isJoined
-            ? isLight
-              ? "#2e6f56"
-              : "#81b29a"
-            : isLight
-            ? "#c45538"
-            : "#e07a5f";
+          const pinColor = isJoined ? "#0f3d3a" : "#e0745e";
           const marker = L.circleMarker(pos, {
             radius: isJoined ? 9 : 7,
             color: "#ffffff",
@@ -349,16 +336,8 @@ export default function RealInclusionLeafletMap({
           btn.style.cursor = "pointer";
           btn.style.fontSize = "12px";
           btn.style.fontWeight = "600";
-          btn.style.background = isJoined
-            ? "#33302a"
-            : isLight
-            ? "#c45538"
-            : "#e07a5f";
-          btn.style.color = isJoined
-            ? "#ffffff"
-            : isLight
-            ? "#ffffff"
-            : "#000000";
+          btn.style.background = isJoined ? "#0f3d3a" : "#e0745e";
+          btn.style.color = "#ffffff";
           btn.onclick = () => {
             onToggleJoinRef.current(comm.id, isJoined);
             marker.closePopup();
@@ -389,7 +368,7 @@ export default function RealInclusionLeafletMap({
           if (!pos || cancelled) continue;
 
           bounds.push(pos);
-          const extColor = isLight ? "#2563eb" : "#60a5fa";
+          const extColor = "#0f3d3a";
           const marker = L.circleMarker(pos, {
             radius: 7.5,
             color: "#ffffff",
@@ -482,7 +461,6 @@ export default function RealInclusionLeafletMap({
       cancelled = true;
     };
   }, [
-    isLight,
     mapReady,
     gaps,
     communities,

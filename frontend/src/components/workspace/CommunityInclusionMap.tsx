@@ -68,7 +68,6 @@ type SortFilter = "relevance" | "gap" | "active";
 
 export function CommunityInclusionMap() {
   const {
-    isLight,
     sessionMode,
     dict,
     connectionGaps,
@@ -874,7 +873,6 @@ export function CommunityInclusionMap() {
 
             {viewMode === "map" ? (
               <InclusionMapCanvas
-                isLight={isLight}
                 basemapStyle={basemapStyle}
                 gaps={filteredGaps}
                 communities={filteredCommunities}

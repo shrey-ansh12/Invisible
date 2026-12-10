@@ -99,7 +99,7 @@ function TypewriterRunner({
     : currentPhrase.slice(0, charCount);
 
   return (
-    <span className={className}>
+    <span className={className} data-typing={finished ? "false" : "true"}>
       {displayed}
       {!(hideCursorOnDone && finished) && (
         <span

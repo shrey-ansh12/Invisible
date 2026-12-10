@@ -20,7 +20,10 @@ import {
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
-import { getCommunityPhoto } from "@/lib/community-photos";
+import {
+  FALLBACK_COMMUNITY_PHOTO,
+  getCommunityPhoto,
+} from "@/lib/community-photos";
 import { EXTERNAL_NCR_PRIORITY1_LISTINGS } from "@/lib/external-pilot-data";
 import {
   CommunityMemberView,
@@ -45,6 +48,28 @@ function formatOrgKind(kind?: string | null): string {
   return (
     ORGANIZATION_KIND_LABELS[kind] ||
     kind.replace(/_/g, " ").replace(/\b\w/g, (m) => m.toUpperCase())
+  );
+}
+
+function CommunityCardImage({ src, alt }: { src: string; alt: string }) {
+  const [imgSrc, setImgSrc] = useState(src);
+  const [imgAlt, setImgAlt] = useState(alt);
+
+  return (
+    <div className="h-44 w-full shrink-0 overflow-hidden bg-[var(--bg-elevated)] sm:h-auto sm:w-44 md:w-48">
+      <img
+        src={imgSrc}
+        alt={imgAlt}
+        loading="lazy"
+        onError={() => {
+          if (imgSrc !== FALLBACK_COMMUNITY_PHOTO.src) {
+            setImgSrc(FALLBACK_COMMUNITY_PHOTO.src);
+            setImgAlt(FALLBACK_COMMUNITY_PHOTO.alt);
+          }
+        }}
+        className="h-full w-full object-cover"
+      />
+    </div>
   );
 }
 
@@ -391,7 +416,7 @@ export function SupportHubAndCommunities() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2">
             {filteredCommunities.map((c, idx) => {
               const joined = joinedIds.has(c.id);
               const canManageMembers =
@@ -408,18 +433,15 @@ export function SupportHubAndCommunities() {
                     delay: idx * 0.04,
                     ease: BASE_EASE,
                   }}
-                  className="surface-card flex flex-col justify-between overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                  className="surface-card flex flex-col overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:flex-row"
                 >
-                  <div>
-                    <img
-                      src={photo.src}
-                      alt={photo.alt}
-                      className="aspect-[16/10] w-full object-cover"
-                    />
-                    <div className="p-6 pb-0">
+                  <CommunityCardImage src={photo.src} alt={photo.alt} />
+
+                  <div className="flex min-w-0 flex-1 flex-col justify-between p-5">
+                    <div>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         {c.category && (
-                          <span className="caption-4 rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 text-indigo-400">
+                          <span className="caption-4 rounded-lg bg-indigo-500/15 px-2.5 py-0.5 font-medium text-indigo-400">
                             {c.category}
                           </span>
                         )}
@@ -430,18 +452,16 @@ export function SupportHubAndCommunities() {
                           </span>
                         )}
                       </div>
-                      <h3 className="title-3 mt-3 text-[var(--text-primary)]">
+                      <h3 className="title-3 mt-2.5 text-[var(--text-primary)]">
                         {c.name}
                       </h3>
-                      <p className="body-6 mt-2 text-[var(--text-secondary)]">
+                      <p className="body-6 mt-1.5 text-[var(--text-secondary)]">
                         {c.description ||
                           "Community circle open for voluntary participation."}
                       </p>
                     </div>
-                  </div>
 
-                  <div className="p-6 pt-4">
-                    <div className="surface-elevated flex items-center justify-between gap-2 rounded-xl px-3 py-2">
+                    <div className="surface-elevated mt-4 flex items-center justify-between gap-2 rounded-xl px-3 py-2">
                       <span className="caption-5 text-[var(--text-secondary)]">
                         {c.availability?.days?.length
                           ? c.availability.days.join(", ").toUpperCase()
@@ -452,7 +472,7 @@ export function SupportHubAndCommunities() {
                           <button
                             type="button"
                             onClick={() => loadDirectoryMembers(c, "active")}
-                            className="button-xsm rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:border-teal-400 hover:text-teal-400"
+                            className="button-xsm rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:border-teal-400 hover:text-teal-400"
                           >
                             Members
                           </button>
@@ -529,7 +549,7 @@ export function SupportHubAndCommunities() {
             </p>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             {filteredExternalListings.map((r, idx) => {
               const isDirectorySource =
                 r.organization_kind === "community_directory" ||
@@ -538,6 +558,15 @@ export function SupportHubAndCommunities() {
               const ctaLabel = isDirectorySource
                 ? "Visit Source"
                 : "Visit Official Website";
+              const photo = getCommunityPhoto(
+                {
+                  id: r.id,
+                  name: r.name,
+                  category: r.category,
+                  external_slug: r.external_slug,
+                },
+                idx
+              );
 
               return (
                 <motion.article
@@ -549,9 +578,12 @@ export function SupportHubAndCommunities() {
                     delay: Math.min(idx * 0.03, 0.2),
                     ease: BASE_EASE,
                   }}
-                  className="surface-card flex flex-col justify-between rounded-2xl p-6 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                  className="surface-card flex flex-col overflow-hidden rounded-2xl transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:flex-row"
                 >
-                  <div>
+                  <CommunityCardImage src={photo.src} alt={photo.alt} />
+
+                  <div className="flex min-w-0 flex-1 flex-col justify-between p-5">
+                    <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="caption-5 rounded-md bg-indigo-500/15 px-2 py-0.5 font-medium text-indigo-400">
@@ -665,6 +697,7 @@ export function SupportHubAndCommunities() {
                         </a>
                       )}
                     </div>
+                  </div>
                   </div>
                 </motion.article>
               );

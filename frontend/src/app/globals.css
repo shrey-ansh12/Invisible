@@ -1,41 +1,22 @@
 @import "tailwindcss";
 
-/* Default: Warm Editorial Nonprofit Palette */
+/* Fixed INVISIBLE Brand Palette: Deep Forest, Golden Hour, Terracotta Clay, Warm Sand */
 :root {
-  --bg-canvas: #faf7f2;
-  --bg-surface: #f5f1e8;
-  --bg-elevated: #ece6da;
-  --bg-muted: #e3dbcc;
+  --bg-canvas: #f2e6d6;
+  --bg-surface: #faf3ea;
+  --bg-elevated: #e8d8c3;
+  --bg-muted: #dec9ad;
   --bg-input: #ffffff;
-  --border-subtle: #ded5c5;
-  --text-primary: #1f2421;
-  --text-secondary: #565e57;
-  --accent-teal: #1b4d3e;
-  --accent-emerald: #2c6e63;
-  --accent-indigo: #c86d44;
-  --accent-amber: #b7832f;
-  --accent-coral: #b9382c;
-  --hero-grad-start: #1f2421;
-  --hero-grad-end: #1b4d3e;
-}
-
-/* Optional Warm Dark Sanctuary Mode */
-html.dark-theme {
-  --bg-canvas: #131614;
-  --bg-surface: #1b201d;
-  --bg-elevated: #232925;
-  --bg-muted: #2e3630;
-  --bg-input: #232925;
-  --border-subtle: #343d37;
-  --text-primary: #f4f1ea;
-  --text-secondary: #adb5ae;
-  --accent-teal: #5ea38c;
-  --accent-emerald: #7ab8a5;
-  --accent-indigo: #e0865d;
-  --accent-amber: #e2b86b;
-  --accent-coral: #ef7d72;
-  --hero-grad-start: #f4f1ea;
-  --hero-grad-end: #adb5ae;
+  --border-subtle: #d5c1a6;
+  --text-primary: #0f3d3a;
+  --text-secondary: #395855;
+  --accent-teal: #0f3d3a;
+  --accent-emerald: #17544f;
+  --accent-indigo: #e0745e;
+  --accent-amber: #f4b13b;
+  --accent-coral: #c84b36;
+  --hero-grad-start: #0f3d3a;
+  --hero-grad-end: #17544f;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -201,17 +182,16 @@ body {
   background-color: var(--bg-canvas);
 }
 
-/* Restore pure white inputs with readable placeholders in light mode */
-html:not(.dark-theme)
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-html:not(.dark-theme) textarea,
-html:not(.dark-theme) select:not(.bg-transparent) {
+/* Pure white inputs with subtle borders and readable placeholders */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+textarea,
+select:not(.bg-transparent) {
   background-color: var(--bg-input);
 }
 
-html:not(.dark-theme) input::placeholder,
-html:not(.dark-theme) textarea::placeholder {
-  color: #7c847d;
+input::placeholder,
+textarea::placeholder {
+  color: #5b726f;
   opacity: 1;
 }
 
@@ -269,7 +249,7 @@ select:focus-visible {
   color: var(--text-secondary) !important;
 }
 
-/* Map existing utility classes seamlessly to Warm Editorial Nonprofit palette */
+/* Map existing utility classes seamlessly to INVISIBLE Brand Palette */
 .text-teal-400,
 .text-teal-300 {
   color: var(--accent-teal) !important;
@@ -279,10 +259,7 @@ select:focus-visible {
   background-color: var(--accent-teal) !important;
 }
 .hover\:bg-teal-400:hover {
-  background-color: #143b2f !important;
-}
-html.dark-theme .hover\:bg-teal-400:hover {
-  background-color: #72b69f !important;
+  background-color: #0b2f2c !important;
 }
 .border-teal-400,
 .border-teal-500\/40 {
@@ -297,10 +274,7 @@ html.dark-theme .hover\:bg-teal-400:hover {
   background-color: var(--accent-emerald) !important;
 }
 .hover\:bg-emerald-400:hover {
-  background-color: #21574e !important;
-}
-html.dark-theme .hover\:bg-emerald-400:hover {
-  background-color: #8fc8b6 !important;
+  background-color: #0f3d3a !important;
 }
 .border-emerald-500\/30 {
   border-color: color-mix(in srgb, var(--accent-emerald) 35%, transparent) !important;
@@ -308,23 +282,23 @@ html.dark-theme .hover\:bg-emerald-400:hover {
 
 .text-indigo-400,
 .text-indigo-300 {
-  color: var(--accent-indigo) !important;
+  color: #b84f3b !important;
 }
 .bg-indigo-500,
 .bg-indigo-400 {
   background-color: var(--accent-indigo) !important;
 }
 .border-indigo-500\/40 {
-  border-color: color-mix(in srgb, var(--accent-indigo) 40%, transparent) !important;
+  border-color: color-mix(in srgb, var(--accent-indigo) 45%, transparent) !important;
 }
 .bg-teal-500\/15 {
-  background-color: color-mix(in srgb, var(--accent-teal) 14%, transparent) !important;
+  background-color: color-mix(in srgb, var(--accent-teal) 12%, transparent) !important;
 }
 .bg-emerald-500\/15 {
-  background-color: color-mix(in srgb, var(--accent-emerald) 14%, transparent) !important;
+  background-color: color-mix(in srgb, var(--accent-emerald) 12%, transparent) !important;
 }
 .bg-indigo-500\/15 {
-  background-color: color-mix(in srgb, var(--accent-indigo) 14%, transparent) !important;
+  background-color: color-mix(in srgb, var(--accent-indigo) 16%, transparent) !important;
 }
 .bg-rose-500\/15 {
   background-color: color-mix(in srgb, var(--accent-coral) 14%, transparent) !important;
@@ -333,10 +307,13 @@ html.dark-theme .hover\:bg-emerald-400:hover {
 .text-amber-400,
 .text-amber-500,
 .text-amber-300 {
-  color: var(--accent-amber) !important;
+  color: #9e6a0e !important;
 }
 .bg-amber-400 {
   background-color: var(--accent-amber) !important;
+}
+.bg-amber-500\/15 {
+  background-color: color-mix(in srgb, var(--accent-amber) 24%, transparent) !important;
 }
 .border-amber-500\/40,
 .border-amber-400 {
@@ -353,11 +330,11 @@ html.dark-theme .hover\:bg-emerald-400:hover {
   border-color: color-mix(in srgb, var(--accent-coral) 40%, transparent) !important;
 }
 
-/* Ensure button labels stay high-contrast white on deep forest/sage/terracotta in light mode */
-html:not(.dark-theme) .bg-teal-500.text-black,
-html:not(.dark-theme) .bg-teal-400.text-black,
-html:not(.dark-theme) .bg-emerald-500.text-black,
-html:not(.dark-theme) .bg-emerald-400.text-black,
-html:not(.dark-theme) .bg-rose-500.text-black {
+/* Ensure button labels stay high-contrast white on Deep Forest / Terracotta */
+.bg-teal-500.text-black,
+.bg-teal-400.text-black,
+.bg-emerald-500.text-black,
+.bg-emerald-400.text-black,
+.bg-rose-500.text-black {
   color: #ffffff !important;
 }

@@ -10,7 +10,9 @@ import React, {
 import { MotionConfig } from "framer-motion";
 import { invisibleApi, SessionMode } from "@/lib/api";
 import { CalendarEventInput } from "@/lib/calendar";
+import { computeMatchesFromRecords } from "@/lib/demo-data";
 import { LOCALES, LocaleDictionary } from "@/lib/i18n";
+import { translatePageInPlace } from "@/lib/page-translator";
 import {
   AppLocale,
   CharityEventResponse,
@@ -46,8 +48,6 @@ interface AppContextValue {
   locale: AppLocale;
   dict: LocaleDictionary;
   setLocale: (loc: AppLocale) => void;
-  isLight: boolean;
-  toggleLight: () => void;
   comfortRead: boolean;
   toggleComfortRead: () => void;
   perspective: ViewPerspective;
@@ -96,7 +96,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     dbConnected: false,
   });
   const [locale, setLocale] = useState<AppLocale>("en");
-  const [isLight, setIsLight] = useState(true);
   const [comfortRead, setComfortRead] = useState(false);
   const [perspective, setPerspective] = useState<ViewPerspective>("individual");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
@@ -158,16 +157,55 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    document.documentElement.classList.toggle("light-theme", isLight);
-    document.documentElement.classList.toggle("dark-theme", !isLight);
-  }, [isLight]);
-
-  useEffect(() => {
     document.documentElement.classList.toggle("comfort-read", comfortRead);
   }, [comfortRead]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
+
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let applying = false;
+
+    const runTranslation = async () => {
+      if (applying || controller.signal.aborted) return;
+      applying = true;
+      try {
+        await translatePageInPlace(locale, controller.signal);
+      } finally {
+        applying = false;
+      }
+    };
+
+    void runTranslation();
+
+    if (locale === "en") {
+      return () => {
+        controller.abort();
+        if (timer) clearTimeout(timer);
+      };
+    }
+
+    const observer = new MutationObserver(() => {
+      if (applying || controller.signal.aborted) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        void runTranslation();
+      }, 150);
+    });
+
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-typing"],
+    });
+
+    return () => {
+      controller.abort();
+      if (timer) clearTimeout(timer);
+      observer.disconnect();
+    };
   }, [locale]);
 
   useEffect(() => {
@@ -213,6 +251,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         invisibleApi.getCharityEvents(),
       ]);
 
+      let effectiveMatches = matchesData;
+      if (matchesData.matching_enabled) {
+        const localMatches = computeMatchesFromRecords({
+          profile: profileData,
+          communities: communitiesData,
+          memberships: membershipsData,
+          checkins: checkinsData,
+          consents: consentsData,
+          charityEvents: charityEventsData,
+        });
+
+        const byId = new Map(
+          matchesData.recommendations.map((r) => [r.community_id, r])
+        );
+        for (const rec of localMatches.recommendations) {
+          const existing = byId.get(rec.community_id);
+          if (!existing || rec.relevance_score > existing.relevance_score) {
+            byId.set(rec.community_id, rec);
+          }
+        }
+        const mergedRecs = Array.from(byId.values()).sort(
+          (a, b) => b.relevance_score - a.relevance_score
+        );
+        effectiveMatches = {
+          ...matchesData,
+          total: mergedRecs.length,
+          message: `Found ${mergedRecs.length} matching active community recommendation(s).`,
+          recommendations: mergedRecs,
+          recommended_events:
+            (matchesData.recommended_events?.length ?? 0) > 0
+              ? matchesData.recommended_events
+              : localMatches.recommended_events,
+        };
+      }
+
       setUser(meData);
       setProfile(profileData);
       setPreferences(prefsData);
@@ -223,7 +296,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setCommunities(communitiesData);
       setMemberships(membershipsData);
       setResources(resourcesData);
-      setMatches(matchesData);
+      setMatches(effectiveMatches);
       setConnectionGaps(gapsData);
       setOpportunityRadar(radarData);
       setImpactSummary(impactData);
@@ -310,8 +383,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         locale,
         dict: LOCALES[locale],
         setLocale,
-        isLight,
-        toggleLight: () => setIsLight((v) => !v),
         comfortRead,
         toggleComfortRead: () => setComfortRead((v) => !v),
         perspective,

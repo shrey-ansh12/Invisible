@@ -265,6 +265,48 @@ export function createInitialDemoState(): DemoStoreState {
         created_by: 51,
         is_active: true,
       },
+      {
+        id: 7,
+        name: "Mumbai Weekend Cricket & Sports Circle",
+        description:
+          "Friendly leather-ball and box cricket net sessions, weekend matches, and inclusive outdoor sports meetups in Mumbai.",
+        category: "Cricket",
+        city: "Mumbai",
+        availability: {
+          days: ["mon", "tue", "sat", "sun"],
+          time_slots: ["evening", "morning"],
+        },
+        created_by: 55,
+        is_active: true,
+      },
+      {
+        id: 8,
+        name: "Tech & Coding Peer Builders",
+        description:
+          "Collaborative programming, AI projects, and quiet co-coding sessions for developers and learners.",
+        category: "Coding",
+        city: "Bengaluru",
+        availability: {
+          days: ["wed", "sat"],
+          time_slots: ["evening", "flexible"],
+        },
+        created_by: 58,
+        is_active: true,
+      },
+      {
+        id: 9,
+        name: "Quiet Book Club & Reading Circle",
+        description:
+          "Calm monthly book discussions, shared reading hours, and thoughtful peer conversations.",
+        category: "Book Clubs",
+        city: "Munich",
+        availability: {
+          days: ["sun"],
+          time_slots: ["afternoon", "evening"],
+        },
+        created_by: 61,
+        is_active: true,
+      },
     ],
     memberships: [
       {
@@ -695,8 +737,22 @@ export function createInitialDemoState(): DemoStoreState {
   };
 }
 
-export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesResponse {
-  const matchingConsent = state.consents.consents.find(
+export function computeMatchesFromRecords({
+  profile,
+  communities,
+  memberships,
+  checkins,
+  consents,
+  charityEvents,
+}: {
+  profile: DemoStoreState["profile"] | null;
+  communities: DemoStoreState["communities"];
+  memberships: DemoStoreState["memberships"];
+  checkins: DemoStoreState["checkins"];
+  consents: DemoStoreState["consents"] | null;
+  charityEvents: DemoStoreState["charityEvents"];
+}): MatchingCommunitiesResponse {
+  const matchingConsent = consents?.consents.find(
     (c) => c.category === "interest_matching"
   )?.granted;
 
@@ -717,21 +773,38 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
   const userTokens = new Set<string>();
   const userStems = new Set<string>();
   const userBigrams = new Set<string>();
+  const pastRecordTokens = new Set<string>();
 
-  const mergeFeatures = (ext: ExtractedText) => {
+  const mergeFeatures = (ext: ExtractedText, isPastRecord = false) => {
     ext.phrases.forEach((p) => userPhrases.add(p));
-    ext.tokens.forEach((t) => userTokens.add(t));
+    ext.tokens.forEach((t) => {
+      userTokens.add(t);
+      if (isPastRecord) pastRecordTokens.add(t);
+    });
     ext.stems.forEach((s) => userStems.add(s));
     ext.bigrams.forEach((b) => userBigrams.add(b));
   };
 
-  mergeFeatures(extractTextFeatures(state.profile.interests));
+  if (profile?.interests) {
+    mergeFeatures(extractTextFeatures(profile.interests));
+  }
 
-  for (const checkin of state.checkins) {
+  for (const checkin of checkins) {
     if (checkin.is_private) continue;
     mergeFeatures(extractTextFeatures(checkin.interests));
     if (checkin.connection_need) {
       mergeFeatures(extractTextFeatures(checkin.connection_need));
+    }
+  }
+
+  // Include past & current community membership records so users get
+  // suggestions aligned with the types of communities they previously joined.
+  for (const m of memberships) {
+    if (m.community?.category) {
+      mergeFeatures(extractTextFeatures(m.community.category), true);
+    }
+    if (m.community?.name) {
+      mergeFeatures(extractTextFeatures(m.community.name), true);
     }
   }
 
@@ -742,15 +815,15 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
     bigrams: userBigrams,
   });
 
-  const userCityDisplay = (state.profile.city || "").trim().replace(/\s+/g, " ");
+  const userCityDisplay = (profile?.city || "").trim().replace(/\s+/g, " ");
   const userCity = userCityDisplay.toLowerCase();
-  const userDays = new Set(state.profile.availability?.days || []);
-  const userSlots = new Set(state.profile.availability?.time_slots || []);
+  const userDays = new Set(profile?.availability?.days || []);
+  const userSlots = new Set(profile?.availability?.time_slots || []);
   const joinedIds = new Set(
-    state.memberships.filter((m) => m.status === "active").map((m) => m.community_id)
+    memberships.filter((m) => m.status === "active").map((m) => m.community_id)
   );
 
-  const recommendations = state.communities
+  const recommendations = communities
     .filter((c) => c.is_active && !joinedIds.has(c.id))
     .map((community) => {
       const reasons: string[] = [];
@@ -766,7 +839,14 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
 
       if (exactCat) {
         interestScore += 50;
-        reasons.push(`Matched interest with category '${community.category}'`);
+        const fromPast = Array.from(catExt.tokens).some((t) =>
+          pastRecordTokens.has(t)
+        );
+        reasons.push(
+          fromPast
+            ? `Similar to your past community record in '${community.category}'`
+            : `Matched interest with category '${community.category}'`
+        );
       } else if (catOverlap.length > 0) {
         interestScore += 30;
         reasons.push(`Interest overlap (${catOverlap.join(", ")}) with category '${community.category}'`);
@@ -841,7 +921,7 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
     .sort((a, b) => b.relevance_score - a.relevance_score);
 
   const matchedCommunityIds = new Set(recommendations.map((r) => r.community_id));
-  const recommended_events: EventRecommendation[] = state.charityEvents
+  const recommended_events: EventRecommendation[] = charityEvents
     .filter((ev) => ev.status === "upcoming")
     .map((ev) => {
       const evReasons: string[] = [];
@@ -909,6 +989,19 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
     recommendations,
     recommended_events,
   };
+}
+
+export function computeDemoMatches(
+  state: DemoStoreState
+): MatchingCommunitiesResponse {
+  return computeMatchesFromRecords({
+    profile: state.profile,
+    communities: state.communities,
+    memberships: state.memberships,
+    checkins: state.checkins,
+    consents: state.consents,
+    charityEvents: state.charityEvents,
+  });
 }
 
 export const DEMO_DELETION_POLICY: AccountDeletionPolicyResponse = {

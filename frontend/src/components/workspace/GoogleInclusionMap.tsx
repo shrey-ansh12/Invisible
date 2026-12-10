@@ -11,7 +11,6 @@ import {
 
 interface GoogleInclusionMapProps {
   apiKey: string;
-  isLight: boolean;
   gaps: ConnectionGapItem[];
   communities: CommunityResponse[];
   externalListings?: ResourceResponse[];
@@ -51,31 +50,6 @@ interface GoogleMapsGlobal {
   };
 }
 
-const DARK_MAP_STYLES = [
-  { elementType: "geometry", stylers: [{ color: "#121212" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#000000" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#8e8e8e" }] },
-  {
-    featureType: "administrative.locality",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#d4d4d4" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry",
-    stylers: [{ color: "#272727" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry",
-    stylers: [{ color: "#080c10" }],
-  },
-  {
-    featureType: "poi",
-    stylers: [{ visibility: "off" }],
-  },
-];
-
 let googleScriptPromise: Promise<void> | null = null;
 
 function loadGoogleMapsScript(apiKey: string): Promise<void> {
@@ -106,7 +80,6 @@ function loadGoogleMapsScript(apiKey: string): Promise<void> {
 
 export default function GoogleInclusionMap({
   apiKey,
-  isLight,
   gaps,
   communities,
   externalListings = [],
@@ -152,7 +125,7 @@ export default function GoogleInclusionMap({
           disableDefaultUI: false,
           streetViewControl: false,
           mapTypeControl: false,
-          styles: isLight ? [] : DARK_MAP_STYLES,
+          styles: [],
         });
         infoWindowRef.current = new gmaps.InfoWindow();
         setReady(true);
@@ -169,13 +142,6 @@ export default function GoogleInclusionMap({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiKey]);
-
-  useEffect(() => {
-    if (!ready || !mapRef.current) return;
-    mapRef.current.setOptions({
-      styles: isLight ? [] : DARK_MAP_STYLES,
-    });
-  }, [isLight, ready]);
 
   useEffect(() => {
     if (!ready || !mapRef.current) return;

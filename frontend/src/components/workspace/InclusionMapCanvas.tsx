@@ -12,7 +12,6 @@ import {
 } from "@/lib/types";
 
 interface InclusionMapCanvasProps {
-  isLight: boolean;
   basemapStyle?: BasemapStyle;
   gaps: ConnectionGapItem[];
   communities: CommunityResponse[];
@@ -49,7 +48,6 @@ export default function InclusionMapCanvas(props: InclusionMapCanvasProps) {
   if (useGoogle) {
     return (
       <GoogleInclusionMap
-        isLight={props.isLight}
         gaps={props.gaps}
         communities={props.communities}
         externalListings={props.externalListings}

@@ -280,6 +280,22 @@ def recommend_communities_for_user(
         if checkin.connection_need:
             _merge_features(extract_text_features(checkin.connection_need))
 
+    user_memberships = (
+        db.query(CommunityMembership)
+        .options(joinedload(CommunityMembership.community))
+        .filter(CommunityMembership.user_id == current_user.id)
+        .all()
+    )
+    joined_ids: set[int] = set()
+    for membership in user_memberships:
+        if membership.status == "active":
+            joined_ids.add(membership.community_id)
+        if membership.community:
+            if membership.community.category:
+                _merge_features(extract_text_features(membership.community.category))
+            if membership.community.name:
+                _merge_features(extract_text_features(membership.community.name))
+
     user_features = ExtractedText(
         phrases=user_phrases,
         tokens=user_tokens,
@@ -287,16 +303,6 @@ def recommend_communities_for_user(
         bigrams=user_bigrams,
     )
     user_sem = build_semantic_profile(user_features)
-
-    joined_ids = {
-        row[0]
-        for row in db.query(CommunityMembership.community_id)
-        .filter(
-            CommunityMembership.user_id == current_user.id,
-            CommunityMembership.status == "active",
-        )
-        .all()
-    }
 
     if not user_phrases and not user_tokens and not joined_ids:
         return MatchingCommunitiesResponse(

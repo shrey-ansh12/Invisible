@@ -40,7 +40,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${editorialSerif.variable} ${jakartaSans.variable} ${geistMono.variable} light-theme h-full antialiased`}
+      className={`${editorialSerif.variable} ${jakartaSans.variable} ${geistMono.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col">

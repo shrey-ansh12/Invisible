@@ -5,7 +5,6 @@ import * as THREE from "three";
 import { ViewPerspective } from "@/lib/types";
 
 interface ConstellationBackdropProps {
-  isLight: boolean;
   perspective: ViewPerspective;
   isAuthenticated: boolean;
 }
@@ -29,17 +28,16 @@ function latLonToVec3(lat: number, lon: number, radius: number): THREE.Vector3 {
 }
 
 export function ConstellationBackdrop({
-  isLight,
   perspective,
   isAuthenticated,
 }: ConstellationBackdropProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const modeRef = useRef({ isLight, perspective, isAuthenticated });
+  const modeRef = useRef({ perspective, isAuthenticated });
   const [hoveredCity, setHoveredCity] = useState<string | null>(null);
 
   useEffect(() => {
-    modeRef.current = { isLight, perspective, isAuthenticated };
-  }, [isLight, perspective, isAuthenticated]);
+    modeRef.current = { perspective, isAuthenticated };
+  }, [perspective, isAuthenticated]);
 
   useEffect(() => {
     const container = mountRef.current;
@@ -355,7 +353,6 @@ export function ConstellationBackdrop({
     const renderFrame = () => {
       const elapsed = clock.getElapsedTime();
       const {
-        isLight: lightNow,
         perspective: perspNow,
         isAuthenticated: authedNow,
       } = modeRef.current;
@@ -363,9 +360,9 @@ export function ConstellationBackdrop({
       landingGroup.visible = !authedNow;
       workspaceGroup.visible = authedNow;
 
-      // Adapt 3D floor grid theme, opacity & subtle drift
-      darkFloorGrid.visible = !lightNow;
-      lightFloorGrid.visible = lightNow;
+      // Adapt 3D floor grid opacity & subtle drift
+      darkFloorGrid.visible = false;
+      lightFloorGrid.visible = true;
       darkGridMats.forEach((m) => {
         m.opacity = authedNow ? 0.08 : 0.16;
       });
@@ -395,18 +392,12 @@ export function ConstellationBackdrop({
         }
         attr.needsUpdate = true;
 
-        globeMat.color.lerp(
-          new THREE.Color(lightNow ? 0xc45538 : 0xe07a5f),
-          0.08
-        );
-        globeMat.opacity = (lightNow ? 0.34 : 0.18) * (1 - morphFactor * 0.65);
-        ringMat.opacity = (lightNow ? 0.36 : 0.24) * (1 - morphFactor * 0.5);
-        ring2Mat.opacity = (lightNow ? 0.3 : 0.18) * (1 - morphFactor * 0.5);
-        nodesMat.color.lerp(
-          new THREE.Color(lightNow ? 0xc45538 : 0xf4a261),
-          0.08
-        );
-        nodesMat.opacity = lightNow ? 0.95 : 0.85;
+        globeMat.color.lerp(new THREE.Color(0xe0745e), 0.08);
+        globeMat.opacity = 0.34 * (1 - morphFactor * 0.65);
+        ringMat.opacity = 0.36 * (1 - morphFactor * 0.5);
+        ring2Mat.opacity = 0.3 * (1 - morphFactor * 0.5);
+        nodesMat.color.lerp(new THREE.Color(0xe0745e), 0.08);
+        nodesMat.opacity = 0.95;
 
         const baseX = isMobile ? 0.15 : 2.1 - morphFactor * 1.75;
         landingGroup.position.x = baseX;
@@ -443,25 +434,16 @@ export function ConstellationBackdrop({
 
         arcMaterials.forEach((m, idx) => {
           m.opacity =
-            ((lightNow ? 0.56 : 0.42) + Math.sin(elapsed * 1.4 + idx) * 0.1) *
+            (0.56 + Math.sin(elapsed * 1.4 + idx) * 0.1) *
             (1 - morphFactor * 0.4);
         });
       } else {
         const targetDriftHex =
-          perspNow === "organizer"
-            ? lightNow
-              ? 0x2e6f56
-              : 0x81b29a
-            : lightNow
-            ? 0xc45538
-            : 0xe07a5f;
+          perspNow === "organizer" ? 0x0f3d3a : 0xe0745e;
         driftMat.color.lerp(new THREE.Color(targetDriftHex), 0.06);
-        driftMat.opacity = lightNow ? 0.72 : 0.48;
-        lineMat.color.lerp(
-          new THREE.Color(lightNow ? 0x8c5e3c : 0xd4a373),
-          0.06
-        );
-        lineMat.opacity = lightNow ? 0.32 : 0.18;
+        driftMat.opacity = 0.72;
+        lineMat.color.lerp(new THREE.Color(0xf4b13b), 0.06);
+        lineMat.opacity = 0.32;
 
         const pAttr = driftGeo.attributes.position as THREE.BufferAttribute;
         if (!prefersReducedMotion) {
@@ -549,16 +531,10 @@ export function ConstellationBackdrop({
     };
   }, []);
 
-  const gridLineStroke = isLight ? "#d6cfc0" : "#1d1b18";
+  const gridLineStroke = "#d5c1a6";
   const accentColor =
-    perspective === "organizer" && isAuthenticated
-      ? isLight
-        ? "#2e6f56"
-        : "#81b29a"
-      : isLight
-      ? "#c45538"
-      : "#e07a5f";
-  const secondaryAccent = isLight ? "#8c5e3c" : "#d4a373";
+    perspective === "organizer" && isAuthenticated ? "#0f3d3a" : "#e0745e";
+  const secondaryAccent = "#f4b13b";
 
   return (
     <>
@@ -593,13 +569,13 @@ export function ConstellationBackdrop({
                 d="M -5 0 L 5 0 M 0 -5 L 0 5"
                 stroke={accentColor}
                 strokeWidth="1.2"
-                strokeOpacity={isLight ? 0.55 : 0.28}
+                strokeOpacity={0.5}
               />
               <path
                 d="M 124 128 L 132 128 M 128 124 L 128 132"
                 stroke={secondaryAccent}
                 strokeWidth="1.2"
-                strokeOpacity={isLight ? 0.42 : 0.2}
+                strokeOpacity={0.45}
               />
             </pattern>
           </defs>

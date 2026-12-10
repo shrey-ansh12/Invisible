@@ -103,7 +103,9 @@ export function WorkspaceShell() {
           className="surface-card button-sm inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[var(--text-primary)]"
         >
           <SidebarSimple className="h-4 w-4 text-[var(--text-secondary)]" />
-          <span>{tabs.find((t) => t.id === activeTab)?.label || "Menu"}</span>
+          <span data-no-translate="true">
+            {tabs.find((t) => t.id === activeTab)?.label || "Menu"}
+          </span>
         </button>
         <span className="caption-4 text-[var(--text-secondary)]">
           {perspective === "organizer"
@@ -144,7 +146,11 @@ export function WorkspaceShell() {
             </div>
 
             {/* Vertical Nav Items */}
-            <nav aria-label="Workspace modules" className="space-y-1">
+            <nav
+              aria-label="Workspace modules"
+              data-no-translate="true"
+              className="space-y-1"
+            >
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const active = activeTab === tab.id;

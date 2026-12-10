@@ -4,10 +4,8 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Compass,
-  Moon,
   SignIn,
   SignOut,
-  Sun,
   TextAa,
   UserCheck,
 } from "@phosphor-icons/react";
@@ -23,8 +21,6 @@ export function Navbar() {
     locale,
     dict,
     setLocale,
-    isLight,
-    toggleLight,
     comfortRead,
     toggleComfortRead,
     perspective,
@@ -59,13 +55,6 @@ export function Navbar() {
           label: comfortRead ? "Standard text size" : "Comfort text size",
           action: () => {
             toggleComfortRead();
-            setMobileOpen(false);
-          },
-        },
-        {
-          label: isLight ? "Dark sanctuary" : "Warm light theme",
-          action: () => {
-            toggleLight();
             setMobileOpen(false);
           },
         },
@@ -106,13 +95,6 @@ export function Navbar() {
             setMobileOpen(false);
           },
         },
-        {
-          label: isLight ? "Dark sanctuary" : "Warm light theme",
-          action: () => {
-            toggleLight();
-            setMobileOpen(false);
-          },
-        },
       ];
 
   return (
@@ -140,7 +122,10 @@ export function Navbar() {
               </svg>
             </span>
             <div className="leading-tight">
-              <span className="title-2 block tracking-wide text-[var(--accent-teal)]">
+              <span
+                data-no-translate="true"
+                className="title-2 block tracking-wide text-[var(--accent-teal)]"
+              >
                 INVISIBLE
               </span>
               <span className="caption-5 hidden text-[var(--text-secondary)] sm:block">
@@ -154,6 +139,7 @@ export function Navbar() {
             <div
               role="group"
               aria-label="Perspective mode"
+              data-no-translate="true"
               className="surface-elevated relative hidden items-center rounded-xl p-1 md:flex"
             >
               {(
@@ -179,9 +165,7 @@ export function Navbar() {
                     onClick={() => setPerspective(item.id)}
                     className={`button-xsm relative z-10 flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition-colors duration-200 ${
                       active
-                        ? isLight
-                          ? "text-white"
-                          : "text-black"
+                        ? "text-white"
                         : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     }`}
                   >
@@ -223,26 +207,26 @@ export function Navbar() {
 
           {/* Desktop Controls */}
           <div className="hidden items-center gap-2 sm:flex">
-            {isAuthenticated && (
-              <div className="surface-elevated flex items-center rounded-lg px-2 py-1.5">
-                <select
-                  aria-label="Language"
-                  value={locale}
-                  onChange={(e) => setLocale(e.target.value as AppLocale)}
-                  className="button-xsm max-w-[140px] cursor-pointer bg-transparent text-[var(--text-primary)] outline-none"
-                >
-                  {LANGUAGE_LIST.map((item) => (
-                    <option
-                      key={item.code}
-                      value={item.code}
-                      className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    >
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            {/* Language Switcher (40 Languages) */}
+            <div className="surface-elevated flex items-center rounded-lg px-2 py-1.5">
+              <select
+                aria-label="Language"
+                data-no-translate="true"
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as AppLocale)}
+                className="button-xsm max-w-[140px] cursor-pointer bg-transparent text-[var(--text-primary)] outline-none"
+              >
+                {LANGUAGE_LIST.map((item) => (
+                  <option
+                    key={item.code}
+                    value={item.code}
+                    className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  >
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
             <button
               type="button"
@@ -256,16 +240,6 @@ export function Navbar() {
               }`}
             >
               <TextAa className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleLight}
-              title={isLight ? "Switch to dark sanctuary" : "Switch to warm light theme"}
-              aria-label={isLight ? "Switch to dark sanctuary" : "Switch to warm light theme"}
-              className="surface-elevated flex h-8 w-8 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors duration-300 hover:text-[var(--text-primary)]"
-            >
-              {isLight ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
 
             {isAuthenticated ? (
@@ -356,25 +330,24 @@ export function Navbar() {
                 </motion.button>
               ))}
 
-              {isAuthenticated && (
-                <div className="pt-4">
-                  <select
-                    aria-label="Language"
-                    value={locale}
-                    onChange={(e) => {
-                      setLocale(e.target.value as AppLocale);
-                      setMobileOpen(false);
-                    }}
-                    className="surface-elevated button-sm w-full rounded-xl px-3 py-2.5 text-[var(--text-primary)]"
-                  >
-                    {LANGUAGE_LIST.map((item) => (
-                      <option key={item.code} value={item.code}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+              <div className="pt-4">
+                <select
+                  aria-label="Language"
+                  data-no-translate="true"
+                  value={locale}
+                  onChange={(e) => {
+                    setLocale(e.target.value as AppLocale);
+                    setMobileOpen(false);
+                  }}
+                  className="surface-elevated button-sm w-full rounded-xl px-3 py-2.5 text-[var(--text-primary)]"
+                >
+                  {LANGUAGE_LIST.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </motion.div>
         )}
