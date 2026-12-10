@@ -14,7 +14,6 @@ import {
 import { useApp } from "@/components/providers/AppProvider";
 import { TypewriterText } from "@/components/ui/TypewriterText";
 import { invisibleApi } from "@/lib/api";
-import { downloadEventIcs } from "@/lib/calendar";
 
 export function DashboardOverview() {
   const {
@@ -34,6 +33,7 @@ export function DashboardOverview() {
     consents,
     refreshAll,
     notify,
+    openCalendar,
   } = useApp();
 
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -358,7 +358,9 @@ export function DashboardOverview() {
           <h1 className="heading-4 mt-1 text-[var(--text-primary)]">
             <TypewriterText
               phrases={[
-                `Welcome back, ${profile?.display_name || user?.username}`,
+                `Welcome back, ${(profile?.display_name || user?.username || "")
+                  .replace(/\s*\(New in [^)]+\)/gi, "")
+                  .trim()}`,
               ]}
               loop={false}
               typingSpeedMs={32}
@@ -432,14 +434,11 @@ export function DashboardOverview() {
               <>
                 <button
                   type="button"
-                  onClick={() => {
-                    downloadEventIcs(nextOfflineEvent);
-                    notify("Downloaded calendar file (.ics).", "teal");
-                  }}
+                  onClick={() => openCalendar(nextOfflineEvent)}
                   className="button-sm inline-flex items-center gap-2 rounded-lg bg-teal-500 px-3.5 py-2 text-black transition-colors hover:bg-teal-400"
                 >
                   <CalendarPlus className="h-4 w-4" />
-                  <span>Add to calendar (.ics)</span>
+                  <span>Open calendar</span>
                 </button>
                 <button
                   type="button"

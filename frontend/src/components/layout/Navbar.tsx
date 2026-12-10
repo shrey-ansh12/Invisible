@@ -223,25 +223,26 @@ export function Navbar() {
 
           {/* Desktop Controls */}
           <div className="hidden items-center gap-2 sm:flex">
-            {/* Language Switcher (40 Languages) */}
-            <div className="surface-elevated flex items-center rounded-lg px-2 py-1.5">
-              <select
-                aria-label="Language"
-                value={locale}
-                onChange={(e) => setLocale(e.target.value as AppLocale)}
-                className="button-xsm max-w-[140px] cursor-pointer bg-transparent text-[var(--text-primary)] outline-none"
-              >
-                {LANGUAGE_LIST.map((item) => (
-                  <option
-                    key={item.code}
-                    value={item.code}
-                    className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                  >
-                    {item.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {isAuthenticated && (
+              <div className="surface-elevated flex items-center rounded-lg px-2 py-1.5">
+                <select
+                  aria-label="Language"
+                  value={locale}
+                  onChange={(e) => setLocale(e.target.value as AppLocale)}
+                  className="button-xsm max-w-[140px] cursor-pointer bg-transparent text-[var(--text-primary)] outline-none"
+                >
+                  {LANGUAGE_LIST.map((item) => (
+                    <option
+                      key={item.code}
+                      value={item.code}
+                      className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    >
+                      {item.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
             <button
               type="button"
@@ -355,23 +356,25 @@ export function Navbar() {
                 </motion.button>
               ))}
 
-              <div className="pt-4">
-                <select
-                  aria-label="Language"
-                  value={locale}
-                  onChange={(e) => {
-                    setLocale(e.target.value as AppLocale);
-                    setMobileOpen(false);
-                  }}
-                  className="surface-elevated button-sm w-full rounded-xl px-3 py-2.5 text-[var(--text-primary)]"
-                >
-                  {LANGUAGE_LIST.map((item) => (
-                    <option key={item.code} value={item.code}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              {isAuthenticated && (
+                <div className="pt-4">
+                  <select
+                    aria-label="Language"
+                    value={locale}
+                    onChange={(e) => {
+                      setLocale(e.target.value as AppLocale);
+                      setMobileOpen(false);
+                    }}
+                    className="surface-elevated button-sm w-full rounded-xl px-3 py-2.5 text-[var(--text-primary)]"
+                  >
+                    {LANGUAGE_LIST.map((item) => (
+                      <option key={item.code} value={item.code}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
           </motion.div>
         )}

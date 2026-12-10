@@ -3,10 +3,11 @@
 /* Default: Warm Editorial Nonprofit Palette */
 :root {
   --bg-canvas: #faf7f2;
-  --bg-surface: #ffffff;
-  --bg-elevated: #f2ede4;
-  --bg-muted: #e6dfd2;
-  --border-subtle: #e4dccf;
+  --bg-surface: #f5f1e8;
+  --bg-elevated: #ece6da;
+  --bg-muted: #e3dbcc;
+  --bg-input: #ffffff;
+  --border-subtle: #ded5c5;
   --text-primary: #1f2421;
   --text-secondary: #565e57;
   --accent-teal: #1b4d3e;
@@ -24,6 +25,7 @@ html.dark-theme {
   --bg-surface: #1b201d;
   --bg-elevated: #232925;
   --bg-muted: #2e3630;
+  --bg-input: #232925;
   --border-subtle: #343d37;
   --text-primary: #f4f1ea;
   --text-secondary: #adb5ae;
@@ -197,6 +199,20 @@ body {
 
 .mobile-menu-surface {
   background-color: var(--bg-canvas);
+}
+
+/* Restore pure white inputs with readable placeholders in light mode */
+html:not(.dark-theme)
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html:not(.dark-theme) textarea,
+html:not(.dark-theme) select:not(.bg-transparent) {
+  background-color: var(--bg-input);
+}
+
+html:not(.dark-theme) input::placeholder,
+html:not(.dark-theme) textarea::placeholder {
+  color: #7c847d;
+  opacity: 1;
 }
 
 /* Focus ring on interactive elements */

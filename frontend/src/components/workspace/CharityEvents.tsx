@@ -19,7 +19,6 @@ import {
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
-import { downloadEventIcs } from "@/lib/calendar";
 import { getCharityEventPhoto } from "@/lib/community-photos";
 import {
   CharityEventOrganizationMode,
@@ -50,8 +49,15 @@ function statusBadgeStyle(status: CharityEventStatus): string {
 }
 
 export function CharityEvents() {
-  const { charityEvents, communities, user, profile, refreshAll, notify } =
-    useApp();
+  const {
+    charityEvents,
+    communities,
+    user,
+    profile,
+    refreshAll,
+    notify,
+    openCalendar,
+  } = useApp();
 
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | CharityEventStatus>(
@@ -823,15 +829,12 @@ export function CharityEvents() {
                     {ev.status === "upcoming" && (
                       <button
                         type="button"
-                        onClick={() => {
-                          downloadEventIcs(ev);
-                          notify("Downloaded calendar file (.ics).", "teal");
-                        }}
-                        aria-label={`Add ${ev.title} to calendar`}
+                        onClick={() => openCalendar(ev)}
+                        aria-label={`Open ${ev.title} in calendar`}
                         className="surface-elevated button-xsm inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:text-teal-400"
                       >
                         <CalendarPlus className="h-3.5 w-3.5" />
-                        <span>.ics</span>
+                        <span>Calendar</span>
                       </button>
                     )}
                   </div>
@@ -1051,14 +1054,11 @@ export function CharityEvents() {
 
                   <button
                     type="button"
-                    onClick={() => {
-                      downloadEventIcs(selectedEvent);
-                      notify("Downloaded calendar file (.ics).", "teal");
-                    }}
+                    onClick={() => openCalendar(selectedEvent)}
                     className="button-sm surface-card inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[var(--text-primary)] transition-colors hover:text-teal-400"
                   >
                     <CalendarPlus className="h-4 w-4" />
-                    <span>Add to calendar (.ics)</span>
+                    <span>Open in calendar</span>
                   </button>
 
                   <button

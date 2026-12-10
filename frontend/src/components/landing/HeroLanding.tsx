@@ -860,7 +860,7 @@ export function HeroLanding() {
                   }}
                   className={`button-sm flex-1 rounded-lg py-2 transition-colors duration-200 ${
                     authTab === "login"
-                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                      ? "bg-[var(--bg-input)] text-[var(--text-primary)] shadow-xs"
                       : "text-[var(--text-secondary)]"
                   }`}
                 >
@@ -874,7 +874,7 @@ export function HeroLanding() {
                   }}
                   className={`button-sm flex-1 rounded-lg py-2 transition-colors duration-200 ${
                     authTab === "register"
-                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                      ? "bg-[var(--bg-input)] text-[var(--text-primary)] shadow-xs"
                       : "text-[var(--text-secondary)]"
                   }`}
                 >

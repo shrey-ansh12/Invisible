@@ -14,16 +14,15 @@ function escapeIcsText(raw: string): string {
 
 /**
  * Parses `YYYY-MM-DD` + flexible `event_time` strings (`"10:00 AM"`, `"14:30"`,
- * etc.) into local RFC 5545 `YYYYMMDDTHHMMSS` timestamps, falling back to an
- * all-day date (`VALUE=DATE`) when `event_time` cannot be parsed safely.
+ * etc.) into compact `YYYYMMDDTHHMMSS` (or `YYYYMMDD` all-day) start/end strings.
  */
-function buildIcsDateBlock(
+function parseEventDateTime(
   eventDate: string,
   eventTime: string
-): { lines: string[] } {
+): { start: string; end: string; isAllDay: boolean } | null {
   const dateMatch = eventDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!dateMatch) {
-    return { lines: [] };
+    return null;
   }
 
   const [, yyyy, mm, dd] = dateMatch;
@@ -34,12 +33,7 @@ function buildIcsDateBlock(
     .match(/^(\d{1,2}):(\d{2})(?:\s*(am|pm))?$/i);
 
   if (!timeMatch) {
-    return {
-      lines: [
-        `DTSTART;VALUE=DATE:${compactDate}`,
-        `DTEND;VALUE=DATE:${compactDate}`,
-      ],
-    };
+    return { start: compactDate, end: compactDate, isAllDay: true };
   }
 
   let hours = Number(timeMatch[1]);
@@ -57,12 +51,7 @@ function buildIcsDateBlock(
     minutes < 0 ||
     minutes > 59
   ) {
-    return {
-      lines: [
-        `DTSTART;VALUE=DATE:${compactDate}`,
-        `DTEND;VALUE=DATE:${compactDate}`,
-      ],
-    };
+    return { start: compactDate, end: compactDate, isAllDay: true };
   }
 
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -77,8 +66,27 @@ function buildIcsDateBlock(
       : endTotalMinutes % 60;
   const endLocal = `${compactDate}T${pad(endHours)}${pad(endMinutes)}00`;
 
+  return { start: startLocal, end: endLocal, isAllDay: false };
+}
+
+function buildIcsDateBlock(
+  eventDate: string,
+  eventTime: string
+): { lines: string[] } {
+  const parsed = parseEventDateTime(eventDate, eventTime);
+  if (!parsed) {
+    return { lines: [] };
+  }
+  if (parsed.isAllDay) {
+    return {
+      lines: [
+        `DTSTART;VALUE=DATE:${parsed.start}`,
+        `DTEND;VALUE=DATE:${parsed.end}`,
+      ],
+    };
+  }
   return {
-    lines: [`DTSTART:${startLocal}`, `DTEND:${endLocal}`],
+    lines: [`DTSTART:${parsed.start}`, `DTEND:${parsed.end}`],
   };
 }
 
@@ -138,6 +146,40 @@ export function buildEventIcsContent(event: CalendarEventInput): string {
   ];
 
   return `${calLines.join("\r\n")}\r\n`;
+}
+
+/**
+ * Builds an optional Google Calendar template URL so users can save an event
+ * without needing OAuth credentials or connecting their Google account.
+ */
+export function buildGoogleCalendarUrl(
+  event: CharityEventResponse | CalendarEventInput
+): string {
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: event.title,
+    location: event.location,
+  });
+
+  const parsed = parseEventDateTime(event.event_date, event.event_time);
+  if (parsed) {
+    params.set("dates", `${parsed.start}/${parsed.end}`);
+  }
+
+  const details = [
+    `Cause: ${event.cause}`,
+    `Type: ${event.event_type}`,
+    `Scheduled time: ${event.event_time}`,
+    event.partner_ngo_name
+      ? `Partner organization: ${event.partner_ngo_name}`
+      : null,
+    event.description || null,
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  params.set("details", details);
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
 
 /**

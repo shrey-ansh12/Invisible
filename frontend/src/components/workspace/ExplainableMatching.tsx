@@ -1,22 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Calendar,
   CalendarCheck,
   CalendarPlus,
+  CaretDown,
+  Check,
   CheckCircle,
   Handshake,
+  MagnifyingGlass,
   MapPin,
+  Plus,
   ShieldCheck,
   ShieldWarning,
   Sparkle,
   UserCheck,
+  X,
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
-import { downloadEventIcs } from "@/lib/calendar";
 import { DayOption, EventRecommendation, ProfileResponse, TimeSlotOption } from "@/lib/types";
 
 const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -39,6 +43,229 @@ const SLOT_OPTIONS: { id: TimeSlotOption; label: string }[] = [
   { id: "evening", label: "Evening" },
   { id: "flexible", label: "Flexible" },
 ];
+
+const PREDEFINED_INTERESTS: string[] = [
+  "Sports",
+  "Cricket",
+  "Football",
+  "Badminton",
+  "Fitness",
+  "Gym",
+  "Reading",
+  "Book Clubs",
+  "Study Buddy",
+  "Coding",
+  "Programming",
+  "Technology",
+  "Artificial Intelligence",
+  "Music",
+  "Dance",
+  "Art",
+  "Photography",
+  "Gaming",
+  "Volunteering",
+  "Social Activities",
+  "Entrepreneurship",
+  "Language Learning",
+  "Travelling",
+  "Mental Wellness",
+  "Community Service",
+];
+
+function parseInterestsList(raw?: string | null): string[] {
+  if (!raw) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const part of raw.split(",")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      result.push(trimmed);
+    }
+  }
+  return result;
+}
+
+function InterestMultiSelect({
+  selected,
+  onChange,
+}: {
+  selected: string[];
+  onChange: (next: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [open]);
+
+  const selectedKeys = new Set(selected.map((s) => s.toLowerCase()));
+  const trimmedSearch = search.trim();
+  const normalizedSearch = trimmedSearch.toLowerCase();
+
+  const filteredOptions = PREDEFINED_INTERESTS.filter((item) =>
+    item.toLowerCase().includes(normalizedSearch)
+  );
+
+  const exactPredefinedMatch = PREDEFINED_INTERESTS.some(
+    (item) => item.toLowerCase() === normalizedSearch
+  );
+  const alreadySelected = selectedKeys.has(normalizedSearch);
+  const canAddCustom =
+    trimmedSearch.length > 0 && !exactPredefinedMatch && !alreadySelected;
+
+  const toggleInterest = (interest: string) => {
+    const key = interest.toLowerCase();
+    if (selectedKeys.has(key)) {
+      onChange(selected.filter((item) => item.toLowerCase() !== key));
+    } else {
+      onChange([...selected, interest]);
+    }
+  };
+
+  const addCustomInterest = () => {
+    if (!canAddCustom) return;
+    onChange([...selected, trimmedSearch]);
+    setSearch("");
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <label
+        htmlFor="interest-search-input"
+        className="caption-4 mb-1.5 block text-[var(--text-secondary)]"
+      >
+        Interests
+      </label>
+
+      {/* Selected Interest Chips */}
+      {selected.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {selected.map((item) => (
+            <span
+              key={item}
+              className="caption-4 inline-flex items-center gap-1 rounded-full border border-teal-500/30 bg-teal-500/15 px-2.5 py-1 text-teal-400"
+            >
+              <span>{item}</span>
+              <button
+                type="button"
+                aria-label={`Remove ${item}`}
+                onClick={() => toggleInterest(item)}
+                className="rounded-full p-0.5 transition-colors hover:bg-teal-500/20"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+
+      {/* Searchable Dropdown Trigger */}
+      <div className="relative flex items-center">
+        <MagnifyingGlass className="pointer-events-none absolute left-3 h-4 w-4 text-[var(--text-secondary)]" />
+        <input
+          id="interest-search-input"
+          type="text"
+          value={search}
+          onFocus={() => setOpen(true)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            if (!open) setOpen(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              setOpen(false);
+            } else if (e.key === "Enter" && canAddCustom) {
+              e.preventDefault();
+              addCustomInterest();
+            }
+          }}
+          placeholder="Search or add interests (e.g. Cricket, Coding, Study Buddy)"
+          aria-expanded={open}
+          aria-controls="interest-dropdown-listbox"
+          role="combobox"
+          className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-input)] py-2 pl-9 pr-9 text-[var(--text-primary)]"
+        />
+        <button
+          type="button"
+          aria-label="Toggle interests dropdown"
+          onClick={() => setOpen((prev) => !prev)}
+          className="absolute right-2.5 rounded p-0.5 text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+        >
+          <CaretDown
+            className={`h-4 w-4 transition-transform duration-200 ${
+              open ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+      </div>
+
+      {/* Dropdown Listbox */}
+      {open && (
+        <div
+          id="interest-dropdown-listbox"
+          role="listbox"
+          aria-multiselectable="true"
+          className="absolute z-30 mt-1.5 max-h-60 w-full overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] p-1.5 shadow-lg"
+        >
+          {canAddCustom && (
+            <button
+              type="button"
+              onClick={addCustomInterest}
+              className="body-6 mb-1 flex w-full items-center gap-2 rounded-lg bg-teal-500/15 px-3 py-2 text-left text-teal-400 transition-colors hover:bg-teal-500/20"
+            >
+              <Plus className="h-4 w-4 shrink-0" />
+              <span>Add &ldquo;{trimmedSearch}&rdquo;</span>
+            </button>
+          )}
+
+          {filteredOptions.length > 0 ? (
+            filteredOptions.map((item) => {
+              const isSelected = selectedKeys.has(item.toLowerCase());
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => toggleInterest(item)}
+                  className={`body-6 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors ${
+                    isSelected
+                      ? "bg-teal-500/15 text-teal-400"
+                      : "text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
+                  }`}
+                >
+                  <span>{item}</span>
+                  {isSelected && <Check className="h-4 w-4 shrink-0 text-teal-400" />}
+                </button>
+              );
+            })
+          ) : (
+            !canAddCustom && (
+              <p className="caption-5 px-3 py-2 text-[var(--text-secondary)]">
+                No matching interests found.
+              </p>
+            )
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function ScoreRing({ score }: { score: number }) {
   const radius = 26;
@@ -89,7 +316,9 @@ function MatchingProfileForm({
 }) {
   const [displayName, setDisplayName] = useState(profile?.display_name || "");
   const [city, setCity] = useState(profile?.city || "");
-  const [interests, setInterests] = useState(profile?.interests || "");
+  const [selectedInterests, setSelectedInterests] = useState<string[]>(() =>
+    parseInterestsList(profile?.interests)
+  );
   const [days, setDays] = useState<DayOption[]>(profile?.availability?.days || []);
   const [slots, setSlots] = useState<TimeSlotOption[]>(
     profile?.availability?.time_slots || []
@@ -115,7 +344,8 @@ function MatchingProfileForm({
       await invisibleApi.updateProfile({
         display_name: displayName || null,
         city: city || null,
-        interests: interests || null,
+        interests:
+          selectedInterests.length > 0 ? selectedInterests.join(", ") : null,
         availability: { days, time_slots: slots },
       });
       await onSaved();
@@ -157,7 +387,7 @@ function MatchingProfileForm({
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Aarav (New in Munich)"
+              placeholder="Aarav"
               className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
             />
           </div>
@@ -175,18 +405,10 @@ function MatchingProfileForm({
           </div>
         </div>
 
-        <div>
-          <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
-            Interests (comma separated)
-          </label>
-          <textarea
-            rows={2}
-            value={interests}
-            onChange={(e) => setInterests(e.target.value)}
-            placeholder="Study Buddy, German Language, Badminton"
-            className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
-          />
-        </div>
+        <InterestMultiSelect
+          selected={selectedInterests}
+          onChange={setSelectedInterests}
+        />
 
         <div>
           <span className="caption-4 mb-2 block text-[var(--text-secondary)]">
@@ -251,7 +473,15 @@ function MatchingProfileForm({
 }
 
 export function ExplainableMatching() {
-  const { profile, matches, memberships, setActiveTab, refreshAll, notify } = useApp();
+  const {
+    profile,
+    matches,
+    memberships,
+    setActiveTab,
+    refreshAll,
+    notify,
+    openCalendar,
+  } = useApp();
   const [busyId, setBusyId] = useState<number | null>(null);
   const [busyEventId, setBusyEventId] = useState<number | null>(null);
 
@@ -309,8 +539,8 @@ export function ExplainableMatching() {
     }
   };
 
-  const handleDownloadRecommendedIcs = (ev: EventRecommendation) => {
-    downloadEventIcs({
+  const handleOpenRecommendedCalendar = (ev: EventRecommendation) => {
+    openCalendar({
       id: ev.event_id,
       title: ev.title,
       description: ev.description,
@@ -321,7 +551,6 @@ export function ExplainableMatching() {
       event_type: ev.event_type,
       partner_ngo_name: ev.partner_ngo_name,
     });
-    notify("Downloaded calendar invite (.ics).", "teal");
   };
 
   const profileFormKey = `${profile?.id ?? "none"}-${profile?.interests ?? ""}-${profile?.city ?? ""}`;
@@ -562,11 +791,11 @@ export function ExplainableMatching() {
 
                       <button
                         type="button"
-                        onClick={() => handleDownloadRecommendedIcs(ev)}
+                        onClick={() => handleOpenRecommendedCalendar(ev)}
                         className="button-xsm surface-elevated inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[var(--text-secondary)] hover:text-teal-400"
                       >
                         <CalendarPlus className="h-3.5 w-3.5" />
-                        <span>Add .ics</span>
+                        <span>Calendar</span>
                       </button>
                     </div>
                   </div>

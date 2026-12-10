@@ -62,7 +62,7 @@ export function createInitialDemoState(): DemoStoreState {
     },
     profile: {
       id: 1,
-      display_name: "Aarav (New in Munich)",
+      display_name: "Aarav",
       bio: "Graduate student who moved from Bengaluru to Munich. Looking for quiet library study partners, German language tandem, and weekend badminton.",
       interests: "Machine Learning, Study Buddy, German Language, Badminton, Hiking",
       city: "Munich",
@@ -634,7 +634,7 @@ export function createInitialDemoState(): DemoStoreState {
           membership_id: 301,
           user_id: 101,
           username: "aarav_muc",
-          display_name: "Aarav (New in Munich)",
+          display_name: "Aarav",
           status: "active",
           joined_at: "2026-12-03T17:12:00Z",
           left_at: null,

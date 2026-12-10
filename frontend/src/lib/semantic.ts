@@ -286,7 +286,7 @@ const CONCEPT_NODES: ConceptNode[] = [
     id: "running_cycling_hiking",
     label: "Running, Cycling, Walking & Hiking",
     parent: "fitness",
-    terms: ["run", "running", "runner", "jog", "jogging", "marathon", "5k", "cycle", "cycling", "bike", "biking", "hike", "hiking", "trek", "trekking", "trail", "walk", "walking", "stroll", "park", "outdoor", "outdoors", "nature"],
+    terms: ["run", "running", "runner", "jog", "jogging", "marathon", "5k", "cycle", "cycling", "bike", "biking", "hike", "hiking", "trek", "trekking", "trail", "walk", "walking", "stroll", "park", "outdoor", "outdoors", "nature", "travel", "travelling", "traveling", "backpacking", "trip", "trips"],
     related: [["sports", 0.4]],
   },
   {
@@ -348,18 +348,19 @@ const CONCEPT_NODES: ConceptNode[] = [
     id: "casual_meetups",
     label: "Meetups, Hobby Groups & Discussion Circles",
     parent: "social",
-    terms: ["meetup", "meetups", "hangout", "coffee", "chai", "tea", "discussion", "talk", "hobby", "hobbies", "trivia", "weekend", "board game", "board games", "chess", "carrom", "tabletop", "quiz"],
+    terms: ["meetup", "meetups", "hangout", "coffee", "chai", "tea", "discussion", "talk", "hobby", "hobbies", "trivia", "weekend", "board game", "board games", "chess", "carrom", "tabletop", "quiz", "gaming", "gamer", "esports", "video game", "video games"],
   },
   {
     id: "peer_support",
     label: "Peer Support & Emotional Wellbeing",
     parent: "social",
-    terms: ["lonely", "loneliness", "isolated", "isolation", "listen", "listening", "mental health", "emotional", "empathy", "caregiver", "parenting", "grief", "calm", "safe space", "peer support"],
+    terms: ["lonely", "loneliness", "isolated", "isolation", "listen", "listening", "mental health", "mental wellness", "emotional", "empathy", "caregiver", "parenting", "grief", "calm", "safe space", "peer support"],
+    related: [["fitness", 0.35]],
   },
   {
     id: "career_coworking",
     label: "Coworking, Remote Work & Career",
-    terms: ["cowork", "coworking", "remote", "wfh", "freelance", "freelancer", "startup", "entrepreneur", "career", "resume", "interview", "focus", "quiet", "silent", "desk", "solo"],
+    terms: ["cowork", "coworking", "remote", "wfh", "freelance", "freelancer", "startup", "entrepreneur", "entrepreneurship", "career", "resume", "interview", "focus", "quiet", "silent", "desk", "solo"],
     related: [["technology", 0.4]],
   },
   {

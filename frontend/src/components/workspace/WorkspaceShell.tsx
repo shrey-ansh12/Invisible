@@ -27,6 +27,7 @@ import { ImpactTracker } from "./ImpactTracker";
 import { PrivacyVault } from "./PrivacyVault";
 import { SupportHubAndCommunities } from "./SupportHubAndCommunities";
 import { CharityEvents } from "./CharityEvents";
+import { CommunityCalendarModal } from "./CommunityCalendarModal";
 
 const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -327,6 +328,8 @@ export function WorkspaceShell() {
           </AnimatePresence>
         )}
       </div>
+
+      <CommunityCalendarModal />
     </main>
   );
 }

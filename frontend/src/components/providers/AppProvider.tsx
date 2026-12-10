@@ -9,6 +9,7 @@ import React, {
 } from "react";
 import { MotionConfig } from "framer-motion";
 import { invisibleApi, SessionMode } from "@/lib/api";
+import { CalendarEventInput } from "@/lib/calendar";
 import { LOCALES, LocaleDictionary } from "@/lib/i18n";
 import {
   AppLocale,
@@ -74,6 +75,10 @@ interface AppContextValue {
 
   toasts: ToastMessage[];
   notify: (title: string, tone?: ToastMessage["tone"]) => void;
+  calendarOpen: boolean;
+  calendarFocusedEvent: CalendarEventInput | null;
+  openCalendar: (event?: CalendarEventInput) => void;
+  closeCalendar: () => void;
   enterDemoSandbox: (initialTab?: WorkspaceTab) => Promise<void>;
   loginLive: (email: string, password: string) => Promise<void>;
   registerLive: (email: string, username: string, password: string) => Promise<void>;
@@ -97,6 +102,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("overview");
   const [loading, setLoading] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarFocusedEvent, setCalendarFocusedEvent] =
+    useState<CalendarEventInput | null>(null);
+
+  const openCalendar = useCallback((event?: CalendarEventInput) => {
+    setCalendarFocusedEvent(event ?? null);
+    setCalendarOpen(true);
+  }, []);
+
+  const closeCalendar = useCallback(() => {
+    setCalendarOpen(false);
+  }, []);
 
   const [user, setUser] = useState<UserResponse | null>(null);
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
@@ -320,6 +337,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         charityEvents,
         toasts,
         notify,
+        calendarOpen,
+        calendarFocusedEvent,
+        openCalendar,
+        closeCalendar,
         enterDemoSandbox,
         loginLive,
         registerLive,
