@@ -324,3 +324,235 @@ def test_deterministic_intent_matching_and_upcoming_charity_events(client):
     assert revoked["matching_enabled"] is False
     assert revoked["recommendations"] == []
     assert revoked["recommended_events"] == []
+
+
+def test_universal_semantic_matching_across_domains_and_cricket(client):
+    creator = register_and_login(client, "univ_c@example.com", "univcreator")
+
+    # Create communities across 8 distinct domains with specific sub-activities
+    communities = {
+        "cricket": client.post(
+            "/communities/",
+            headers=creator["headers"],
+            json={
+                "name": "Greater Noida Cricket Club",
+                "description": "Weekend leather ball cricket matches and net practice",
+                "category": "Cricket",
+                "city": "Greater Noida",
+            },
+        ).json(),
+        "guitar": client.post(
+            "/communities/",
+            headers=creator["headers"],
+            json={
+                "name": "Acoustic Guitar & Vocals Circle",
+                "description": "Casual jamming, singing, and instrumental sessions",
+                "category": "Music & Instruments",
+                "city": "Noida",
+            },
+        ).json(),
+        "ai_robotics": client.post(
+            "/communities/",
+            headers=creator["headers"],
+            json={
+                "name": "Noida AI & Robotics Builders",
+                "description": "Web development, Python coding, and hardware prototyping",
+                "category": "Robotics & AI",
+                "city": "Noida",
+            },
+        ).json(),
+        "sketching": client.post(
+            "/communities/",
+            headers=creator["headers"],
+            json={
+                "name": "Sunday Watercolor & Sketching",
+                "description": "Outdoor drawing, painting, and creative crafts",
+                "category": "Painting & Crafts",
+                "city": "Delhi",
+            },
+        ).json(),
+        "yoga_run": client.post(
+            "/communities/",
+            headers=creator["headers"],
+            json={
+                "name": "Morning Yoga & 5K Runners",
+                "description": "Gentle stretching, pranayama, and park running",
+                "category": "Yoga & Running",
+                "city": "Noida",
+            },
+        ).json(),
+        "tutoring": client.post(
+            "/communities/",
+            headers=creator["headers"],
+            json={
+                "name": "Peer Tutoring & Book Circle",
+                "description": "Collaborative exam prep, reading novels, and study buddies",
+                "category": "Reading & Tutoring",
+                "city": "Noida",
+            },
+        ).json(),
+        "env_ngo": client.post(
+            "/communities/",
+            headers=creator["headers"],
+            json={
+                "name": "Green Yamuna Environmental Drive",
+                "description": "Tree plantation, river cleanup, and NGO community service",
+                "category": "Environmental NGO",
+                "city": "Noida",
+            },
+        ).json(),
+        "board_games": client.post(
+            "/communities/",
+            headers=creator["headers"],
+            json={
+                "name": "Chai & Board Games Hangout",
+                "description": "Friendly weekend meetups, trivia, and discussion circles",
+                "category": "Hobby Meetups",
+                "city": "Noida",
+            },
+        ).json(),
+        "inactive_cricket": client.post(
+            "/communities/",
+            headers=creator["headers"],
+            json={
+                "name": "Inactive Cricket League",
+                "category": "Cricket",
+                "city": "Noida",
+            },
+        ).json(),
+    }
+    client.delete(f"/communities/{communities['inactive_cricket']['id']}", headers=creator["headers"])
+
+    cases = [
+        ("Sports", "cricket", "Noida"),
+        ("Music", "guitar", "Noida"),
+        ("Technology", "ai_robotics", "Noida"),
+        ("Arts", "sketching", "Delhi"),
+        ("Fitness", "yoga_run", "Noida"),
+        ("Education", "tutoring", "Noida"),
+        ("Volunteering", "env_ngo", "Noida"),
+        ("Social connection", "board_games", "Noida"),
+        ("looking to learn guitar or sing with others", "guitar", "Noida"),
+        ("interested in coding web apps and artificial intelligence", "ai_robotics", "Noida"),
+    ]
+
+    u = register_and_login(client, "univ_user@example.com", "univuser")
+    client.put(
+        "/privacy/consents",
+        headers=u["headers"],
+        json={"interest_matching": True},
+    )
+
+    for interest_query, expected_key, city in cases:
+        client.put(
+            "/profile/me",
+            headers=u["headers"],
+            json={"interests": interest_query, "city": city},
+        )
+        res = client.get("/matching/communities", headers=u["headers"])
+        assert res.status_code == 200
+        recs = res.json()["recommendations"]
+        rec_ids = [r["community_id"] for r in recs]
+        assert communities[expected_key]["id"] in rec_ids, (
+            f"Expected '{interest_query}' to match '{expected_key}', got {rec_ids}"
+        )
+        assert communities["inactive_cricket"]["id"] not in rec_ids
+        matched = next(r for r in recs if r["community_id"] == communities[expected_key]["id"])
+        assert matched["relevance_score"] > 0
+        assert len(matched["match_reasons"]) >= 1
+
+
+def test_location_prioritization_and_missing_availability_non_eliminating(client):
+    creator = register_and_login(client, "loc_c@example.com", "loccreator")
+    user = register_and_login(client, "loc_u@example.com", "locuser")
+
+    same_city = client.post(
+        "/communities/",
+        headers=creator["headers"],
+        json={
+            "name": "Noida Cricket Nets",
+            "description": "Evening cricket practice",
+            "category": "Cricket",
+            "city": "Noida",
+            # Missing availability intentionally
+        },
+    ).json()
+
+    nearby_city = client.post(
+        "/communities/",
+        headers=creator["headers"],
+        json={
+            "name": "Greater Noida Cricket Ground",
+            "description": "Weekend cricket matches",
+            "category": "Cricket",
+            "city": "Greater Noida",
+        },
+    ).json()
+
+    other_city = client.post(
+        "/communities/",
+        headers=creator["headers"],
+        json={
+            "name": "Mumbai Cricket Collective",
+            "description": "Friendly cricket matches",
+            "category": "Cricket",
+            "city": "Mumbai",
+        },
+    ).json()
+
+    # User has broad interest 'Sports', city 'Noida', and NO availability set
+    client.put(
+        "/profile/me",
+        headers=user["headers"],
+        json={"interests": "Sports", "city": "Noida"},
+    )
+    client.put(
+        "/privacy/consents",
+        headers=user["headers"],
+        json={"interest_matching": True},
+    )
+
+    res = client.get("/matching/communities", headers=user["headers"])
+    assert res.status_code == 200
+    recs = res.json()["recommendations"]
+    rec_ids = [r["community_id"] for r in recs]
+
+    # All 3 must appear (different city is NOT silently hidden; missing availability does NOT eliminate)
+    assert rec_ids == [same_city["id"], nearby_city["id"], other_city["id"]]
+
+    assert any("preferred city" in r.lower() for r in recs[0]["match_reasons"])
+    assert any("nearby city" in r.lower() for r in recs[1]["match_reasons"])
+    assert any("other city" in r.lower() for r in recs[2]["match_reasons"])
+    assert recs[0]["relevance_score"] > recs[1]["relevance_score"] > recs[2]["relevance_score"]
+
+
+def test_unseen_future_category_subword_matching(client):
+    creator = register_and_login(client, "fut_c@example.com", "futcreator")
+    user = register_and_login(client, "fut_u@example.com", "futuser")
+
+    astro_comm = client.post(
+        "/communities/",
+        headers=creator["headers"],
+        json={
+            "name": "Night Sky Astrophotography",
+            "description": "Telescope stargazing and astrophotography",
+            "category": "Astrophotography",
+            "city": "Pune",
+        },
+    ).json()
+
+    client.put(
+        "/profile/me",
+        headers=user["headers"],
+        json={"interests": "photography", "city": "Pune"},
+    )
+    client.put(
+        "/privacy/consents",
+        headers=user["headers"],
+        json={"interest_matching": True},
+    )
+
+    res = client.get("/matching/communities", headers=user["headers"])
+    assert res.status_code == 200
+    rec_ids = [r["community_id"] for r in res.json()["recommendations"]]
+    assert astro_comm["id"] in rec_ids

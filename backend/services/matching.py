@@ -1,5 +1,4 @@
 from datetime import datetime, timezone
-import re
 
 from sqlalchemy.orm import Session, joinedload
 
@@ -16,223 +15,19 @@ from schemas.matching import (
     EventRecommendation,
     MatchingCommunitiesResponse,
 )
-
-_STOP_WORDS = {
-    "a",
-    "an",
-    "and",
-    "at",
-    "by",
-    "for",
-    "from",
-    "in",
-    "of",
-    "on",
-    "or",
-    "the",
-    "to",
-    "with",
-}
+from services.semantic import (
+    ExtractedText,
+    SemanticProfile,
+    build_semantic_profile,
+    compute_semantic_alignment,
+    extract_text_features,
+    score_event_location,
+    score_location,
+)
 
 _WEEKDAY_SET = ("mon", "tue", "wed", "thu", "fri")
 _WEEKEND_SET = ("sat", "sun")
 _ALL_SLOTS = ("morning", "afternoon", "evening")
-
-# Curated, deterministic intent/concept clusters to bridge everyday human phrasing
-# (e.g. "just moved", "practicing speaking") to communities and events without any LLM.
-_CONCEPT_CLUSTERS: tuple[tuple[str, str, set[str]], ...] = (
-    (
-        "newcomer_study",
-        "newcomer welcome & study support",
-        {
-            "abroad",
-            "adjusting",
-            "anmeldung",
-            "arrived",
-            "buddy",
-            "exam",
-            "international",
-            "library",
-            "moved",
-            "new",
-            "newcomer",
-            "onboarding",
-            "orientation",
-            "registration",
-            "settled",
-            "student",
-            "students",
-            "study",
-            "studying",
-            "university",
-            "welcome",
-        },
-    ),
-    (
-        "language_conversation",
-        "language practice & relaxed conversation",
-        {
-            "bilingual",
-            "chai",
-            "coffee",
-            "converse",
-            "conversation",
-            "english",
-            "exchange",
-            "fluent",
-            "german",
-            "language",
-            "practice",
-            "speak",
-            "speaking",
-            "talk",
-            "tandem",
-            "tea",
-        },
-    ),
-    (
-        "active_outdoors",
-        "outdoor movement & casual sports",
-        {
-            "active",
-            "badminton",
-            "club",
-            "doubles",
-            "exercise",
-            "fitness",
-            "garden",
-            "hike",
-            "hiking",
-            "movement",
-            "nature",
-            "outdoor",
-            "outdoors",
-            "park",
-            "parks",
-            "sport",
-            "sports",
-            "stroll",
-            "trail",
-            "walk",
-            "walkers",
-            "walking",
-        },
-    ),
-    (
-        "digital_accessibility",
-        "digital inclusion & accessible tech help",
-        {
-            "accessible",
-            "accessibility",
-            "banking",
-            "computer",
-            "digital",
-            "elder",
-            "elderly",
-            "grandfather",
-            "grandmother",
-            "grandparent",
-            "grandparents",
-            "laptop",
-            "literacy",
-            "lowvision",
-            "neurodivergent",
-            "older",
-            "phone",
-            "portal",
-            "reader",
-            "senior",
-            "seniors",
-            "smartphone",
-            "tech",
-            "technology",
-            "telehealth",
-        },
-    ),
-    (
-        "remote_coworking",
-        "shared focus & remote work company",
-        {
-            "company",
-            "cowork",
-            "coworking",
-            "desk",
-            "designer",
-            "engineer",
-            "focus",
-            "freelance",
-            "freelancer",
-            "home",
-            "isolated",
-            "quiet",
-            "remote",
-            "silent",
-            "solo",
-            "wfh",
-            "work",
-        },
-    ),
-    (
-        "volunteering_mutual_aid",
-        "hands-on volunteering & neighborhood care",
-        {
-            "aid",
-            "care",
-            "charity",
-            "cleanup",
-            "clothing",
-            "companionship",
-            "drive",
-            "essentials",
-            "food",
-            "helping",
-            "neighbor",
-            "neighbors",
-            "neighborhood",
-            "ngo",
-            "pantry",
-            "volunteer",
-            "volunteering",
-            "warmth",
-            "winter",
-        },
-    ),
-)
-
-
-def _match_concepts(tokens: set[str], phrases: set[str]) -> dict[str, tuple[str, list[str]]]:
-    """Identify matching deterministic concepts and matched user cues."""
-    all_tokens = set(tokens)
-    for phrase in phrases:
-        for word in re.findall(r"[a-z0-9]+", phrase):
-            if len(word) >= 2 and word not in _STOP_WORDS:
-                all_tokens.add(word)
-
-    matched: dict[str, tuple[str, list[str]]] = {}
-    for cid, label, cues in _CONCEPT_CLUSTERS:
-        hits = sorted(all_tokens & cues)
-        if hits:
-            matched[cid] = (label, hits)
-    return matched
-
-
-def _extract_phrases_and_tokens(raw: str | None) -> tuple[set[str], set[str]]:
-    """Normalize comma/semicolon-separated text into cleaned phrases and word tokens."""
-    if not raw:
-        return set(), set()
-
-    phrases: set[str] = set()
-    tokens: set[str] = set()
-    for part in re.split(r"[,;|\n]+", raw):
-        cleaned = " ".join(part.strip().lower().split())
-        if not cleaned:
-            continue
-        phrases.add(cleaned)
-        for word in re.findall(r"[a-z0-9]+", cleaned):
-            if len(word) >= 2 and word not in _STOP_WORDS:
-                tokens.add(word)
-
-    return phrases, tokens
 
 
 def _expand_days(days: list[str] | None) -> set[str]:
@@ -261,64 +56,87 @@ def _expand_slots(slots: list[str] | None) -> set[str]:
 
 def _score_community(
     community: Community,
-    user_phrases: set[str],
-    user_tokens: set[str],
-    user_concepts: dict[str, tuple[str, list[str]]],
+    user_sem: SemanticProfile,
     user_city: str | None,
     user_days: set[str],
     user_slots: set[str],
 ) -> tuple[int, list[str]]:
-    """Compute a transparent, deterministic 0-100 relevance score and explanation list."""
+    """Compute a transparent, hybrid semantic + deterministic 0-100 relevance score."""
     reasons: list[str] = []
     interest_score = 0
 
-    cat_phrases, cat_tokens = _extract_phrases_and_tokens(community.category)
-    exact_cat = cat_phrases & user_phrases
+    cat_ext = extract_text_features(community.category)
+    name_ext = extract_text_features(community.name)
+    desc_ext = extract_text_features(community.description)
+
+    user_phrases = user_sem.text.phrases
+    user_tokens = user_sem.text.tokens
+    user_stems = user_sem.text.stems
+
+    exact_cat = cat_ext.phrases & user_phrases
     if exact_cat:
         interest_score += 50
         reasons.append(f"Matched interest with category '{community.category.strip()}'")
     else:
-        cat_overlap = cat_tokens & user_tokens
+        cat_overlap = cat_ext.tokens & user_tokens
+        cat_stem_overlap = cat_ext.stems & user_stems
         if cat_overlap:
             interest_score += 30
             reasons.append(
                 f"Interest overlap ({', '.join(sorted(cat_overlap))}) with category '{community.category.strip()}'"
             )
+        elif cat_stem_overlap:
+            interest_score += 28
+            reasons.append(
+                f"Related word match ({', '.join(sorted(cat_stem_overlap))}) with category '{community.category.strip()}'"
+            )
 
-    _, name_tokens = _extract_phrases_and_tokens(community.name)
-    _, desc_tokens = _extract_phrases_and_tokens(community.description)
-    detail_overlap = (name_tokens | desc_tokens) & user_tokens
+    detail_tokens = name_ext.tokens | desc_ext.tokens
+    detail_stems = name_ext.stems | desc_ext.stems
+    detail_overlap = detail_tokens & user_tokens
+    detail_stem_overlap = detail_stems & user_stems
     if detail_overlap:
         bonus = min(10, 5 * len(detail_overlap))
         interest_score += bonus
         reasons.append(
-            f"Interest keyword match ({', '.join(sorted(detail_overlap))}) in community details"
+            f"Interest keyword match ({', '.join(sorted(detail_overlap)[:3])}) in community details"
+        )
+    elif detail_stem_overlap and not exact_cat:
+        bonus = min(10, 5 * len(detail_stem_overlap))
+        interest_score += bonus
+        reasons.append(
+            f"Related keyword match ({', '.join(sorted(detail_stem_overlap)[:3])}) in community details"
         )
 
-    # Deterministic intent/concept fallback when literal tokens miss everyday phrasing
-    if interest_score == 0 and user_concepts:
-        target_tokens = cat_tokens | name_tokens | desc_tokens
-        target_concepts = _match_concepts(target_tokens, cat_phrases)
-        shared_ids = [cid for cid in user_concepts if cid in target_concepts]
-        if shared_ids:
-            interest_score = 35 if len(shared_ids) >= 2 else 25
-            for cid in shared_ids[:2]:
-                label, user_cues = user_concepts[cid]
-                reasons.append(
-                    f"Intent alignment ({label}: {', '.join(user_cues[:3])})"
-                )
+    # Generalized semantic concept + subword alignment
+    if not exact_cat:
+        comm_features = ExtractedText(
+            phrases=cat_ext.phrases | name_ext.phrases | desc_ext.phrases,
+            tokens=cat_ext.tokens | detail_tokens,
+            stems=cat_ext.stems | detail_stems,
+            bigrams=cat_ext.bigrams | name_ext.bigrams | desc_ext.bigrams,
+        )
+        comm_sem = build_semantic_profile(comm_features)
+        semantic_sim, semantic_reasons = compute_semantic_alignment(user_sem, comm_sem)
+        if semantic_sim >= 0.12:
+            semantic_score = max(18, min(46, round(46 * semantic_sim)))
+            if semantic_score > interest_score:
+                interest_score = semantic_score
+            if semantic_reasons:
+                reasons.append(semantic_reasons[0])
 
-    # Require at least one interest or concept signal so unrelated communities are never recommended
+    interest_score = min(60, interest_score)
+
+    # Require at least one interest or semantic signal so unrelated communities are never recommended
     if interest_score == 0:
         return 0, []
 
-    city_score = 0
-    if user_city and community.city:
-        comm_city = " ".join(community.city.strip().lower().split())
-        if comm_city and comm_city == user_city:
-            city_score = 25
-            reasons.append(f"Located in your preferred city ({community.city.strip()})")
+    # Location is a separate dimension: prioritizes same/nearby city, never silently hides strong matches
+    city_score, city_reason = score_location(user_city, community.city)
+    if city_reason:
+        reasons.append(city_reason)
 
+    # Availability is an optional bonus; missing availability never eliminates a community
     availability_score = 0
     if isinstance(community.availability, dict):
         comm_days = _expand_days(community.availability.get("days"))
@@ -342,26 +160,26 @@ def _score_community(
 
 def _score_charity_event(
     event: CharityEvent,
-    user_phrases: set[str],
-    user_tokens: set[str],
-    user_concepts: dict[str, tuple[str, list[str]]],
+    user_sem: SemanticProfile,
     user_city: str | None,
     user_city_display: str | None,
     joined_ids: set[int],
     matched_community_ids: set[int],
-    user_id: int,
 ) -> tuple[int, list[str]]:
-    """Score an upcoming CharityEvent deterministically using consented profile/community signals."""
+    """Score an upcoming CharityEvent using hybrid semantic + deterministic signals."""
     reasons: list[str] = []
     topic_score = 0
 
-    type_phrases, type_tokens = _extract_phrases_and_tokens(event.event_type)
-    cause_phrases, cause_tokens = _extract_phrases_and_tokens(event.cause)
-    _, title_tokens = _extract_phrases_and_tokens(event.title)
-    _, desc_tokens = _extract_phrases_and_tokens(event.description)
+    type_ext = extract_text_features(event.event_type)
+    cause_ext = extract_text_features(event.cause)
+    title_ext = extract_text_features(event.title)
+    desc_ext = extract_text_features(event.description)
 
-    exact_type = (type_phrases | cause_phrases) & user_phrases
-    event_tokens = type_tokens | cause_tokens | title_tokens | desc_tokens
+    user_phrases = user_sem.text.phrases
+    user_tokens = user_sem.text.tokens
+
+    exact_type = (type_ext.phrases | cause_ext.phrases) & user_phrases
+    event_tokens = type_ext.tokens | cause_ext.tokens | title_ext.tokens | desc_ext.tokens
     literal_overlap = event_tokens & user_tokens
 
     if exact_type:
@@ -372,15 +190,19 @@ def _score_charity_event(
         reasons.append(
             f"Matches interest keywords ({', '.join(sorted(literal_overlap)[:3])})"
         )
-    elif user_concepts:
-        event_concepts = _match_concepts(event_tokens, type_phrases | cause_phrases)
-        shared_ids = [cid for cid in user_concepts if cid in event_concepts]
-        if shared_ids:
-            topic_score += 30 if len(shared_ids) >= 2 else 22
-            first_label, cues = user_concepts[shared_ids[0]]
-            reasons.append(
-                f"Aligns with {first_label} ({', '.join(cues[:2])})"
-            )
+    else:
+        ev_features = ExtractedText(
+            phrases=type_ext.phrases | cause_ext.phrases | title_ext.phrases | desc_ext.phrases,
+            tokens=event_tokens,
+            stems=type_ext.stems | cause_ext.stems | title_ext.stems | desc_ext.stems,
+            bigrams=type_ext.bigrams | cause_ext.bigrams | title_ext.bigrams | desc_ext.bigrams,
+        )
+        ev_sem = build_semantic_profile(ev_features)
+        semantic_sim, semantic_reasons = compute_semantic_alignment(user_sem, ev_sem)
+        if semantic_sim >= 0.12:
+            topic_score += max(18, min(35, round(35 * semantic_sim)))
+            if semantic_reasons:
+                reasons.append(semantic_reasons[0])
 
     collab_ids = {link.community_id for link in (event.community_links or [])}
     collab_score = 0
@@ -394,12 +216,13 @@ def _score_charity_event(
     if topic_score == 0 and collab_score == 0:
         return 0, []
 
-    city_score = 0
-    if user_city and event.location and user_city in event.location.lower():
-        city_score = 25
-        reasons.append(
-            f"Happening in {user_city_display or user_city.title()}"
-        )
+    city_score, city_reason = score_event_location(
+        user_city=user_city,
+        user_city_display=user_city_display,
+        event_location=event.location,
+    )
+    if city_reason:
+        reasons.append(city_reason)
 
     total = min(100, topic_score + collab_score + city_score)
     return total, reasons
@@ -435,11 +258,17 @@ def recommend_communities_for_user(
     # Collect user interests strictly from consented profile + explicitly public check-ins
     user_phrases: set[str] = set()
     user_tokens: set[str] = set()
+    user_stems: set[str] = set()
+    user_bigrams: set[str] = set()
+
+    def _merge_features(ext: ExtractedText) -> None:
+        user_phrases.update(ext.phrases)
+        user_tokens.update(ext.tokens)
+        user_stems.update(ext.stems)
+        user_bigrams.update(ext.bigrams)
 
     if profile and profile.interests:
-        p_phrases, p_tokens = _extract_phrases_and_tokens(profile.interests)
-        user_phrases |= p_phrases
-        user_tokens |= p_tokens
+        _merge_features(extract_text_features(profile.interests))
 
     public_checkins = (
         db.query(CheckIn)
@@ -447,15 +276,17 @@ def recommend_communities_for_user(
         .all()
     )
     for checkin in public_checkins:
-        c_phrases, c_tokens = _extract_phrases_and_tokens(checkin.interests)
-        user_phrases |= c_phrases
-        user_tokens |= c_tokens
+        _merge_features(extract_text_features(checkin.interests))
         if checkin.connection_need:
-            n_phrases, n_tokens = _extract_phrases_and_tokens(checkin.connection_need)
-            user_phrases |= n_phrases
-            user_tokens |= n_tokens
+            _merge_features(extract_text_features(checkin.connection_need))
 
-    user_concepts = _match_concepts(user_tokens, user_phrases)
+    user_features = ExtractedText(
+        phrases=user_phrases,
+        tokens=user_tokens,
+        stems=user_stems,
+        bigrams=user_bigrams,
+    )
+    user_sem = build_semantic_profile(user_features)
 
     joined_ids = {
         row[0]
@@ -508,9 +339,7 @@ def recommend_communities_for_user(
             continue
         score, reasons = _score_community(
             community=community,
-            user_phrases=user_phrases,
-            user_tokens=user_tokens,
-            user_concepts=user_concepts,
+            user_sem=user_sem,
             user_city=user_city,
             user_days=user_days,
             user_slots=user_slots,
@@ -580,14 +409,11 @@ def recommend_communities_for_user(
     for ev in upcoming_events:
         ev_score, ev_reasons = _score_charity_event(
             event=ev,
-            user_phrases=user_phrases,
-            user_tokens=user_tokens,
-            user_concepts=user_concepts,
+            user_sem=user_sem,
             user_city=user_city,
             user_city_display=user_city_display,
             joined_ids=joined_ids,
             matched_community_ids=matched_community_ids,
-            user_id=current_user.id,
         )
         if ev_score > 0:
             active_participants = [

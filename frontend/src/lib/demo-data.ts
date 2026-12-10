@@ -20,6 +20,14 @@ import {
   SupportRequestResponse,
   UserResponse,
 } from "./types";
+import {
+  buildSemanticProfile,
+  computeSemanticAlignment,
+  ExtractedText,
+  extractTextFeatures,
+  scoreEventLocation,
+  scoreLocation,
+} from "./semantic";
 
 export interface DemoStoreState {
   user: UserResponse;
@@ -687,93 +695,6 @@ export function createInitialDemoState(): DemoStoreState {
   };
 }
 
-const DEMO_CONCEPT_CLUSTERS: Array<[string, string, Set<string>]> = [
-  [
-    "newcomer_study",
-    "newcomer welcome & study support",
-    new Set([
-      "abroad", "adjusting", "anmeldung", "arrived", "buddy", "exam", "international",
-      "library", "moved", "new", "newcomer", "onboarding", "orientation", "registration",
-      "settled", "student", "students", "study", "studying", "university", "welcome",
-    ]),
-  ],
-  [
-    "language_conversation",
-    "language practice & relaxed conversation",
-    new Set([
-      "bilingual", "chai", "coffee", "converse", "conversation", "english", "exchange",
-      "fluent", "german", "language", "practice", "speak", "speaking", "talk", "tandem", "tea",
-    ]),
-  ],
-  [
-    "active_outdoors",
-    "outdoor movement & casual sports",
-    new Set([
-      "active", "badminton", "club", "doubles", "exercise", "fitness", "garden", "hike",
-      "hiking", "movement", "nature", "outdoor", "outdoors", "park", "parks", "sport",
-      "sports", "stroll", "trail", "walk", "walkers", "walking",
-    ]),
-  ],
-  [
-    "digital_accessibility",
-    "digital inclusion & accessible tech help",
-    new Set([
-      "accessible", "accessibility", "banking", "computer", "digital", "elder", "elderly",
-      "grandfather", "grandmother", "grandparent", "grandparents", "laptop", "literacy",
-      "older", "phone", "portal", "reader", "senior", "seniors", "smartphone", "tech",
-      "technology", "telehealth",
-    ]),
-  ],
-  [
-    "remote_coworking",
-    "shared focus & remote work company",
-    new Set([
-      "company", "cowork", "coworking", "desk", "designer", "engineer", "focus",
-      "freelance", "freelancer", "home", "isolated", "quiet", "remote", "silent", "solo",
-      "wfh", "work",
-    ]),
-  ],
-  [
-    "volunteering_mutual_aid",
-    "hands-on volunteering & neighborhood care",
-    new Set([
-      "aid", "care", "charity", "cleanup", "clothing", "companionship", "drive",
-      "essentials", "food", "helping", "neighbor", "neighbors", "neighborhood", "ngo",
-      "pantry", "volunteer", "volunteering", "warmth", "winter",
-    ]),
-  ],
-];
-
-const DEMO_STOP_WORDS = new Set([
-  "a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with",
-]);
-
-function extractDemoTokens(raw?: string | null): { phrases: Set<string>; tokens: Set<string> } {
-  const phrases = new Set<string>();
-  const tokens = new Set<string>();
-  if (!raw) return { phrases, tokens };
-  for (const part of raw.split(/[,;|\n]+/)) {
-    const cleaned = part.trim().toLowerCase().replace(/\s+/g, " ");
-    if (!cleaned) continue;
-    phrases.add(cleaned);
-    for (const word of cleaned.match(/[a-z0-9]+/g) || []) {
-      if (word.length >= 2 && !DEMO_STOP_WORDS.has(word)) tokens.add(word);
-    }
-  }
-  return { phrases, tokens };
-}
-
-function matchDemoConcepts(tokens: Set<string>): Map<string, { label: string; cues: string[] }> {
-  const out = new Map<string, { label: string; cues: string[] }>();
-  for (const [id, label, cues] of DEMO_CONCEPT_CLUSTERS) {
-    const hits = Array.from(tokens).filter((t) => cues.has(t)).sort();
-    if (hits.length > 0) {
-      out.set(id, { label, cues: hits });
-    }
-  }
-  return out;
-}
-
 export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesResponse {
   const matchingConsent = state.consents.consents.find(
     (c) => c.category === "interest_matching"
@@ -794,25 +715,35 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
 
   const userPhrases = new Set<string>();
   const userTokens = new Set<string>();
+  const userStems = new Set<string>();
+  const userBigrams = new Set<string>();
 
-  const pExtracted = extractDemoTokens(state.profile.interests);
-  pExtracted.phrases.forEach((p) => userPhrases.add(p));
-  pExtracted.tokens.forEach((t) => userTokens.add(t));
+  const mergeFeatures = (ext: ExtractedText) => {
+    ext.phrases.forEach((p) => userPhrases.add(p));
+    ext.tokens.forEach((t) => userTokens.add(t));
+    ext.stems.forEach((s) => userStems.add(s));
+    ext.bigrams.forEach((b) => userBigrams.add(b));
+  };
+
+  mergeFeatures(extractTextFeatures(state.profile.interests));
 
   for (const checkin of state.checkins) {
     if (checkin.is_private) continue;
-    const cExtracted = extractDemoTokens(checkin.interests);
-    cExtracted.phrases.forEach((p) => userPhrases.add(p));
-    cExtracted.tokens.forEach((t) => userTokens.add(t));
+    mergeFeatures(extractTextFeatures(checkin.interests));
     if (checkin.connection_need) {
-      const nExtracted = extractDemoTokens(checkin.connection_need);
-      nExtracted.phrases.forEach((p) => userPhrases.add(p));
-      nExtracted.tokens.forEach((t) => userTokens.add(t));
+      mergeFeatures(extractTextFeatures(checkin.connection_need));
     }
   }
 
-  const userConcepts = matchDemoConcepts(userTokens);
-  const userCity = (state.profile.city || "").trim().toLowerCase();
+  const userSem = buildSemanticProfile({
+    phrases: userPhrases,
+    tokens: userTokens,
+    stems: userStems,
+    bigrams: userBigrams,
+  });
+
+  const userCityDisplay = (state.profile.city || "").trim().replace(/\s+/g, " ");
+  const userCity = userCityDisplay.toLowerCase();
   const userDays = new Set(state.profile.availability?.days || []);
   const userSlots = new Set(state.profile.availability?.time_slots || []);
   const joinedIds = new Set(
@@ -825,9 +756,13 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
       const reasons: string[] = [];
       let interestScore = 0;
 
-      const catExt = extractDemoTokens(community.category);
+      const catExt = extractTextFeatures(community.category);
+      const nameExt = extractTextFeatures(community.name);
+      const descExt = extractTextFeatures(community.description || "");
+
       const exactCat = Array.from(catExt.phrases).some((p) => userPhrases.has(p));
       const catOverlap = Array.from(catExt.tokens).filter((t) => userTokens.has(t));
+      const catStemOverlap = Array.from(catExt.stems).filter((s) => userStems.has(s));
 
       if (exactCat) {
         interestScore += 50;
@@ -835,34 +770,47 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
       } else if (catOverlap.length > 0) {
         interestScore += 30;
         reasons.push(`Interest overlap (${catOverlap.join(", ")}) with category '${community.category}'`);
+      } else if (catStemOverlap.length > 0) {
+        interestScore += 28;
+        reasons.push(`Related word match (${catStemOverlap.join(", ")}) with category '${community.category}'`);
       }
 
-      const detailExt = extractDemoTokens(`${community.name} ${community.description || ""}`);
-      const detailOverlap = Array.from(detailExt.tokens).filter((t) => userTokens.has(t));
+      const detailTokens = new Set([...nameExt.tokens, ...descExt.tokens]);
+      const detailStems = new Set([...nameExt.stems, ...descExt.stems]);
+      const detailOverlap = Array.from(detailTokens).filter((t) => userTokens.has(t));
+      const detailStemOverlap = Array.from(detailStems).filter((s) => userStems.has(s));
       if (detailOverlap.length > 0) {
         interestScore += Math.min(10, 5 * detailOverlap.length);
         reasons.push(`Interest keyword match (${detailOverlap.slice(0, 3).join(", ")}) in community details`);
+      } else if (detailStemOverlap.length > 0 && !exactCat) {
+        interestScore += Math.min(10, 5 * detailStemOverlap.length);
+        reasons.push(`Related keyword match (${detailStemOverlap.slice(0, 3).join(", ")}) in community details`);
       }
 
-      if (interestScore === 0 && userConcepts.size > 0) {
-        const targetTokens = new Set([...catExt.tokens, ...detailExt.tokens]);
-        const targetConcepts = matchDemoConcepts(targetTokens);
-        const shared = Array.from(userConcepts.entries()).filter(([id]) => targetConcepts.has(id));
-        if (shared.length > 0) {
-          interestScore = shared.length >= 2 ? 35 : 25;
-          for (const [, info] of shared.slice(0, 2)) {
-            reasons.push(`Intent alignment (${info.label}: ${info.cues.slice(0, 3).join(", ")})`);
+      if (!exactCat) {
+        const commSem = buildSemanticProfile({
+          phrases: new Set([...catExt.phrases, ...nameExt.phrases, ...descExt.phrases]),
+          tokens: new Set([...catExt.tokens, ...detailTokens]),
+          stems: new Set([...catExt.stems, ...detailStems]),
+          bigrams: new Set([...catExt.bigrams, ...nameExt.bigrams, ...descExt.bigrams]),
+        });
+        const { similarity, reasons: semReasons } = computeSemanticAlignment(userSem, commSem);
+        if (similarity >= 0.12) {
+          const semScore = Math.max(18, Math.min(46, Math.round(46 * similarity)));
+          if (semScore > interestScore) {
+            interestScore = semScore;
+          }
+          if (semReasons.length > 0) {
+            reasons.push(semReasons[0]);
           }
         }
       }
 
+      interestScore = Math.min(60, interestScore);
       if (interestScore === 0) return null;
 
-      let cityScore = 0;
-      if (userCity && community.city?.trim().toLowerCase() === userCity) {
-        cityScore = 25;
-        reasons.push(`Located in your preferred city (${community.city})`);
-      }
+      const loc = scoreLocation(userCity, community.city);
+      if (loc.reason) reasons.push(loc.reason);
 
       let availScore = 0;
       const commDays = community.availability?.days || [];
@@ -885,7 +833,7 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
         category: community.category,
         city: community.city,
         availability: community.availability,
-        relevance_score: Math.min(100, interestScore + cityScore + availScore),
+        relevance_score: Math.min(100, interestScore + loc.score + availScore),
         match_reasons: reasons,
       };
     })
@@ -899,19 +847,21 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
       const evReasons: string[] = [];
       let topicScore = 0;
 
-      const evExt = extractDemoTokens(
+      const evExt = extractTextFeatures(
         `${ev.event_type}, ${ev.cause}, ${ev.title}, ${ev.description || ""}`
       );
       const literalHits = Array.from(evExt.tokens).filter((t) => userTokens.has(t));
       if (literalHits.length > 0) {
         topicScore += Math.min(35, 15 + 5 * literalHits.length);
         evReasons.push(`Matches interest keywords (${literalHits.slice(0, 3).join(", ")})`);
-      } else if (userConcepts.size > 0) {
-        const evConcepts = matchDemoConcepts(evExt.tokens);
-        const shared = Array.from(userConcepts.entries()).filter(([id]) => evConcepts.has(id));
-        if (shared.length > 0) {
-          topicScore += shared.length >= 2 ? 30 : 22;
-          evReasons.push(`Aligns with ${shared[0][1].label} (${shared[0][1].cues.slice(0, 2).join(", ")})`);
+      } else {
+        const evSem = buildSemanticProfile(evExt);
+        const { similarity, reasons: semReasons } = computeSemanticAlignment(userSem, evSem);
+        if (similarity >= 0.12) {
+          topicScore += Math.max(18, Math.min(35, Math.round(35 * similarity)));
+          if (semReasons.length > 0) {
+            evReasons.push(semReasons[0]);
+          }
         }
       }
 
@@ -927,11 +877,8 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
 
       if (topicScore === 0 && collabScore === 0) return null;
 
-      let cityScore = 0;
-      if (userCity && ev.location.toLowerCase().includes(userCity)) {
-        cityScore = 25;
-        evReasons.push(`Happening in ${state.profile.city || userCity}`);
-      }
+      const evLoc = scoreEventLocation(userCity, userCityDisplay, ev.location);
+      if (evLoc.reason) evReasons.push(evLoc.reason);
 
       return {
         event_id: ev.id,
@@ -946,7 +893,7 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
         partner_ngo_name: ev.partner_ngo_name,
         participant_count: ev.participant_count,
         is_joined: ev.is_joined,
-        relevance_score: Math.min(100, topicScore + collabScore + cityScore),
+        relevance_score: Math.min(100, topicScore + collabScore + evLoc.score),
         match_reasons: evReasons,
       };
     })
