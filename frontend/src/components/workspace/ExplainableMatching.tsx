@@ -3,8 +3,11 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
+  Calendar,
   CalendarCheck,
+  CalendarPlus,
   CheckCircle,
+  Handshake,
   MapPin,
   ShieldCheck,
   ShieldWarning,
@@ -13,7 +16,8 @@ import {
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
-import { DayOption, ProfileResponse, TimeSlotOption } from "@/lib/types";
+import { downloadEventIcs } from "@/lib/calendar";
+import { DayOption, EventRecommendation, ProfileResponse, TimeSlotOption } from "@/lib/types";
 
 const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
@@ -139,8 +143,8 @@ function MatchingProfileForm({
         Interests and availability
       </h2>
       <p className="caption-5 mt-1 text-[var(--text-secondary)]">
-        Zero hidden tracking. Recommendations use only what you provide here
-        when consent is enabled.
+        Zero hidden tracking. Enter natural needs or topics—recommendations
+        translate everyday phrasing deterministically and explain every match.
       </p>
 
       <div className="mt-6 space-y-4">
@@ -247,8 +251,9 @@ function MatchingProfileForm({
 }
 
 export function ExplainableMatching() {
-  const { profile, matches, memberships, refreshAll, notify } = useApp();
+  const { profile, matches, memberships, setActiveTab, refreshAll, notify } = useApp();
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyEventId, setBusyEventId] = useState<number | null>(null);
 
   const activeCommunityIds = new Set(memberships.map((m) => m.community_id));
 
@@ -281,6 +286,42 @@ export function ExplainableMatching() {
     } finally {
       setBusyId(null);
     }
+  };
+
+  const handleToggleRecommendedEvent = async (ev: EventRecommendation) => {
+    setBusyEventId(ev.event_id);
+    try {
+      if (ev.is_joined) {
+        await invisibleApi.leaveCharityEvent(ev.event_id);
+        notify("Updated volunteering commitment.", "amber");
+      } else {
+        await invisibleApi.joinCharityEvent(ev.event_id);
+        notify("Joined volunteering event! Download the calendar file when ready.", "emerald");
+      }
+      await refreshAll();
+    } catch (err) {
+      notify(
+        err instanceof Error ? err.message : "Could not update event participation.",
+        "coral"
+      );
+    } finally {
+      setBusyEventId(null);
+    }
+  };
+
+  const handleDownloadRecommendedIcs = (ev: EventRecommendation) => {
+    downloadEventIcs({
+      id: ev.event_id,
+      title: ev.title,
+      description: ev.description,
+      event_date: ev.event_date,
+      event_time: ev.event_time,
+      location: ev.location,
+      cause: ev.cause,
+      event_type: ev.event_type,
+      partner_ngo_name: ev.partner_ngo_name,
+    });
+    notify("Downloaded calendar invite (.ics).", "teal");
   };
 
   const profileFormKey = `${profile?.id ?? "none"}-${profile?.interests ?? ""}-${profile?.city ?? ""}`;
@@ -437,6 +478,119 @@ export function ExplainableMatching() {
             })}
           </div>
         )}
+
+        {/* Upcoming Charity & Volunteering Events Matched to Your Interests */}
+        {matches?.matching_enabled &&
+          (matches.recommended_events?.length ?? 0) > 0 && (
+            <div className="space-y-4 pt-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                <div className="caption-3 flex items-center gap-2 text-emerald-400">
+                  <Handshake className="h-4 w-4" weight="duotone" />
+                  <span>
+                    Upcoming charity &amp; volunteering opportunities (
+                    {matches.recommended_events?.length})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("charity")}
+                  className="caption-4 text-teal-400 hover:underline"
+                >
+                  Browse all events &rarr;
+                </button>
+              </div>
+
+              {matches.recommended_events?.map((ev, idx) => (
+                <motion.article
+                  key={ev.event_id}
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.4,
+                    delay: idx * 0.04,
+                    ease: BASE_EASE,
+                  }}
+                  className="surface-card rounded-2xl p-6"
+                >
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex items-start gap-4">
+                      <ScoreRing score={ev.relevance_score} />
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="title-3 text-[var(--text-primary)]">
+                            {ev.title}
+                          </h3>
+                          <span className="caption-4 rounded-lg bg-[var(--bg-elevated)] px-2.5 py-0.5 text-emerald-400">
+                            {ev.event_type}
+                          </span>
+                        </div>
+                        <p className="caption-5 mt-1 flex flex-wrap items-center gap-3 text-[var(--text-secondary)]">
+                          <span className="inline-flex items-center gap-1">
+                            <Calendar className="h-3.5 w-3.5 text-teal-400" />
+                            {ev.event_date} · {ev.event_time}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                            {ev.location}
+                          </span>
+                        </p>
+                        {ev.description && (
+                          <p className="body-6 mt-2 text-[var(--text-secondary)]">
+                            {ev.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+                      <button
+                        type="button"
+                        disabled={busyEventId === ev.event_id}
+                        onClick={() => handleToggleRecommendedEvent(ev)}
+                        className={`button-sm rounded-lg px-3 py-2 transition-colors duration-300 ${
+                          ev.is_joined
+                            ? "surface-elevated text-emerald-400"
+                            : "bg-teal-500 text-black hover:bg-teal-400"
+                        }`}
+                      >
+                        {busyEventId === ev.event_id
+                          ? "Updating..."
+                          : ev.is_joined
+                          ? "Joined (leave)"
+                          : "Join / Volunteer"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadRecommendedIcs(ev)}
+                        className="button-xsm surface-elevated inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[var(--text-secondary)] hover:text-teal-400"
+                      >
+                        <CalendarPlus className="h-3.5 w-3.5" />
+                        <span>Add .ics</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="surface-elevated mt-4 rounded-xl p-3">
+                    <span className="caption-4 text-[var(--text-secondary)]">
+                      Why this event fits:
+                    </span>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {ev.match_reasons.map((reason) => (
+                        <span
+                          key={reason}
+                          className="caption-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-muted)] px-2.5 py-1 text-[var(--text-primary)]"
+                        >
+                          <CheckCircle className="h-3.5 w-3.5 text-emerald-400" />
+                          {reason}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </motion.article>
+              ))}
+            </div>
+          )}
       </div>
     </div>
   );

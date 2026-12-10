@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Calendar,
@@ -9,14 +9,18 @@ import {
   Clock,
   Handshake,
   ShieldCheck,
+  UsersThree,
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
+import { CommunityMemberView } from "@/lib/types";
 
 const BASE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export function ImpactTracker() {
   const {
+    user,
+    perspective,
     impactSummary,
     participations,
     supportRequests,
@@ -30,6 +34,59 @@ export function ImpactTracker() {
   const [fulfillCommunityId, setFulfillCommunityId] = useState<string>("");
   const [fulfillError, setFulfillError] = useState<string | null>(null);
   const [fulfilling, setFulfilling] = useState(false);
+
+  const manageableCommunities = communities.filter(
+    (c) =>
+      c.is_active &&
+      (Boolean(user?.is_admin) ||
+        (c.created_by !== null && c.created_by === user?.id))
+  );
+  const [attCommunityId, setAttCommunityId] = useState<string>("");
+  const [attMembers, setAttMembers] = useState<CommunityMemberView[]>([]);
+  const [attMembersLoading, setAttMembersLoading] = useState(false);
+  const [attMemberError, setAttMemberError] = useState<string | null>(null);
+  const [attUserId, setAttUserId] = useState<string>("");
+  const [attTitle, setAttTitle] = useState("");
+  const [attDate, setAttDate] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [attNotes, setAttNotes] = useState("");
+  const [attSubmitting, setAttSubmitting] = useState(false);
+  const [attFormError, setAttFormError] = useState<string | null>(null);
+
+  const effectiveAttCommunityId =
+    attCommunityId ||
+    (manageableCommunities[0] ? String(manageableCommunities[0].id) : "");
+
+  useEffect(() => {
+    if (!effectiveAttCommunityId) {
+      setAttMembers([]);
+      return;
+    }
+    let cancelled = false;
+    setAttMembersLoading(true);
+    setAttMemberError(null);
+    invisibleApi
+      .getCommunityMembers(Number(effectiveAttCommunityId), "active")
+      .then((rows) => {
+        if (cancelled) return;
+        setAttMembers(rows);
+        setAttUserId(rows[0] ? String(rows[0].user_id) : "");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setAttMembers([]);
+        setAttMemberError(
+          err instanceof Error ? err.message : "Could not load community members."
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setAttMembersLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveAttCommunityId]);
 
   if (!impactSummary) return null;
 
@@ -128,6 +185,45 @@ export function ImpactTracker() {
     }
   };
 
+  const handleRecordAttendance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAttFormError(null);
+    const commId = Number(effectiveAttCommunityId);
+    const memberId = Number(attUserId);
+    if (!commId || !memberId) {
+      setAttFormError("Select both a community and an active member.");
+      return;
+    }
+    if (attTitle.trim().length < 3) {
+      setAttFormError("Activity title must be at least 3 characters.");
+      return;
+    }
+    setAttSubmitting(true);
+    try {
+      await invisibleApi.recordParticipation({
+        community_id: commId,
+        user_id: memberId,
+        activity_title: attTitle.trim(),
+        activity_date: attDate,
+        notes: attNotes.trim() || null,
+      });
+      setAttTitle("");
+      setAttNotes("");
+      await refreshAll();
+      notify(
+        "Attendance recorded. Pending participant confirmation.",
+        "emerald"
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : "Could not record attendance.";
+      setAttFormError(msg);
+      notify(msg, "coral");
+    } finally {
+      setAttSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* 5-Stage Funnel Visualization (animating scaleX transform only per B7) */}
@@ -193,6 +289,146 @@ export function ImpactTracker() {
           })}
         </div>
       </section>
+
+      {/* Organizer Attendance Recording (Community creators / admins only) */}
+      {(perspective === "organizer" || manageableCommunities.length > 0) && (
+        <section className="surface-card rounded-2xl p-6">
+          <div className="caption-3 flex items-center gap-2 text-teal-400">
+            <UsersThree className="h-4 w-4" weight="duotone" />
+            <span>Organizer attendance log</span>
+          </div>
+          <h3 className="title-1 mt-1 text-[var(--text-primary)]">
+            Record real-world community attendance
+          </h3>
+          <p className="caption-5 mt-1 text-[var(--text-secondary)]">
+            Only community creators or administrators can log attendance for
+            active members. Records remain unverified until the participant
+            voluntarily confirms they attended.
+          </p>
+
+          {manageableCommunities.length === 0 ? (
+            <p className="body-6 surface-elevated mt-4 rounded-xl p-4 text-[var(--text-secondary)]">
+              Create or manage a community first to record member attendance.
+            </p>
+          ) : (
+            <form
+              onSubmit={handleRecordAttendance}
+              noValidate
+              className="surface-elevated mt-5 space-y-4 rounded-xl p-5"
+            >
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+                    Community
+                  </label>
+                  <select
+                    value={effectiveAttCommunityId}
+                    onChange={(e) => setAttCommunityId(e.target.value)}
+                    className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)]"
+                  >
+                    {manageableCommunities.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+                    Active member
+                  </label>
+                  {attMembersLoading ? (
+                    <p className="body-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-secondary)]">
+                      Loading members...
+                    </p>
+                  ) : attMemberError ? (
+                    <p className="caption-4 rounded-lg border border-rose-500/40 bg-[var(--bg-surface)] px-3 py-2 text-rose-400">
+                      {attMemberError}
+                    </p>
+                  ) : attMembers.length === 0 ? (
+                    <p className="body-6 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-secondary)]">
+                      No active members in this community yet
+                    </p>
+                  ) : (
+                    <select
+                      value={attUserId}
+                      onChange={(e) => setAttUserId(e.target.value)}
+                      className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)]"
+                    >
+                      {attMembers.map((m) => (
+                        <option key={m.membership_id} value={m.user_id}>
+                          {m.display_name
+                            ? `${m.display_name} (@${m.username})`
+                            : `@${m.username}`}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+                    Activity title (min 3 chars)
+                  </label>
+                  <input
+                    type="text"
+                    value={attTitle}
+                    onChange={(e) => setAttTitle(e.target.value)}
+                    placeholder="Weekend Library Study Meetup"
+                    className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)]"
+                  />
+                </div>
+                <div>
+                  <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+                    Activity date
+                  </label>
+                  <input
+                    type="date"
+                    value={attDate}
+                    onChange={(e) => setAttDate(e.target.value)}
+                    className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="caption-4 mb-1 block text-[var(--text-secondary)]">
+                  Optional notes
+                </label>
+                <input
+                  type="text"
+                  value={attNotes}
+                  onChange={(e) => setAttNotes(e.target.value)}
+                  placeholder="Met in person and welcomed 2 new members"
+                  className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[var(--text-primary)]"
+                />
+              </div>
+
+              {attFormError && (
+                <p
+                  role="alert"
+                  className="caption-4 rounded-lg border border-rose-500/40 bg-[var(--bg-surface)] px-3 py-2 text-rose-400"
+                >
+                  {attFormError}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={attSubmitting || attMembers.length === 0}
+                className="button-md w-full rounded-lg bg-teal-500 px-3 py-2 text-black transition-transform duration-200 hover:bg-teal-400 active:scale-[0.98] disabled:opacity-50"
+              >
+                {attSubmitting
+                  ? "Recording..."
+                  : "Record attendance (await participant confirmation)"}
+              </button>
+            </form>
+          )}
+        </section>
+      )}
 
       {/* Support: Request and Fulfill (Organizer / Helper Action) */}
       <section className="surface-card rounded-2xl p-6">

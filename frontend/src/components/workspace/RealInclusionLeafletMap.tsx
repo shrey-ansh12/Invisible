@@ -9,6 +9,7 @@ import {
   CommunityResponse,
   ConnectionGapItem,
   MyMembershipResponse,
+  ResourceResponse,
 } from "@/lib/types";
 
 interface RealInclusionLeafletMapProps {
@@ -16,8 +17,9 @@ interface RealInclusionLeafletMapProps {
   basemapStyle?: BasemapStyle;
   gaps: ConnectionGapItem[];
   communities: CommunityResponse[];
+  externalListings?: ResourceResponse[];
   memberships: MyMembershipResponse[];
-  layerFilter: "all" | "gaps" | "joined";
+  layerFilter: "all" | "gaps" | "joined" | "external";
   focusCoords?: [number, number] | null;
   dropPinMode?: boolean;
   droppedPin?: [number, number] | null;
@@ -87,6 +89,7 @@ export default function RealInclusionLeafletMap({
   basemapStyle = "esri",
   gaps,
   communities,
+  externalListings = [],
   memberships,
   layerFilter,
   focusCoords = null,
@@ -367,6 +370,108 @@ export default function RealInclusionLeafletMap({
         }
       }
 
+      if (layerFilter === "all" || layerFilter === "external") {
+        for (let idx = 0; idx < externalListings.length; idx++) {
+          const ext = externalListings[idx];
+          const hasExactCoords =
+            typeof ext.latitude === "number" &&
+            typeof ext.longitude === "number";
+
+          let pos: [number, number] | null = null;
+          if (hasExactCoords) {
+            pos = [ext.latitude as number, ext.longitude as number];
+          } else if (ext.city) {
+            const base = await resolveCityCoords(ext.city);
+            if (base && !cancelled) {
+              pos = jitterCoords(base, idx + 37, 0.018);
+            }
+          }
+          if (!pos || cancelled) continue;
+
+          bounds.push(pos);
+          const extColor = isLight ? "#2563eb" : "#60a5fa";
+          const marker = L.circleMarker(pos, {
+            radius: 7.5,
+            color: "#ffffff",
+            weight: 2,
+            fillColor: extColor,
+            fillOpacity: 0.92,
+          });
+
+          const popupEl = document.createElement("div");
+          popupEl.style.minWidth = "220px";
+          popupEl.style.padding = "4px";
+
+          const tagEl = document.createElement("div");
+          tagEl.style.fontSize = "11px";
+          tagEl.style.fontWeight = "600";
+          tagEl.style.color = extColor;
+          tagEl.textContent = `External Public Organization · ${
+            ext.city || "Regional"
+          }`;
+          popupEl.appendChild(tagEl);
+
+          const titleEl = document.createElement("div");
+          titleEl.style.fontSize = "14px";
+          titleEl.style.fontWeight = "600";
+          titleEl.style.marginTop = "4px";
+          titleEl.textContent = ext.name;
+          popupEl.appendChild(titleEl);
+
+          const metaEl = document.createElement("div");
+          metaEl.style.fontSize = "11px";
+          metaEl.style.opacity = "0.85";
+          metaEl.style.marginTop = "3px";
+          const statusLabel =
+            ext.verification_status === "verified"
+              ? "Verified"
+              : ext.verification_status === "partial"
+              ? "Partial"
+              : "Needs verification";
+          const verifiedStr = ext.verified_at
+            ? ` · Verified ${ext.verified_at.slice(0, 10)}`
+            : "";
+          metaEl.textContent = `${statusLabel}${verifiedStr}`;
+          popupEl.appendChild(metaEl);
+
+          const locNote = document.createElement("div");
+          locNote.style.fontSize = "11px";
+          locNote.style.marginTop = "4px";
+          locNote.style.color = hasExactCoords ? "#059669" : "#b45309";
+          locNote.textContent = hasExactCoords
+            ? ext.address || "Exact verified coordinates"
+            : `Approximate city-level position${
+                ext.address ? ` · ${ext.address}` : ""
+              }`;
+          popupEl.appendChild(locNote);
+
+          const targetUrl = ext.website || ext.source_url;
+          if (targetUrl) {
+            const link = document.createElement("a");
+            link.href = targetUrl;
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent =
+              ext.organization_kind === "community_directory"
+                ? "Visit Source →"
+                : "Visit Official Website →";
+            link.style.display = "inline-block";
+            link.style.marginTop = "8px";
+            link.style.padding = "5px 10px";
+            link.style.borderRadius = "8px";
+            link.style.fontSize = "12px";
+            link.style.fontWeight = "600";
+            link.style.textDecoration = "none";
+            link.style.background = extColor;
+            link.style.color = "#ffffff";
+            popupEl.appendChild(link);
+          }
+
+          marker.bindPopup(popupEl);
+          marker.addTo(group);
+        }
+      }
+
       if (bounds.length > 0 && !focusCoords) {
         lastBoundsRef.current = bounds;
         map.fitBounds(bounds, { padding: [44, 44], maxZoom: 12 });
@@ -381,6 +486,7 @@ export default function RealInclusionLeafletMap({
     mapReady,
     gaps,
     communities,
+    externalListings,
     memberships,
     layerFilter,
     focusCoords,

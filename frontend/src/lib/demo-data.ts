@@ -3,10 +3,12 @@ import {
   CharityEventParticipantView,
   CharityEventResponse,
   CheckInResponse,
+  CommunityMemberView,
   CommunityResponse,
   ConnectionGapsResponse,
   ConsentAuditEntryResponse,
   ConsentOverviewResponse,
+  EventRecommendation,
   ImpactSummaryResponse,
   MatchingCommunitiesResponse,
   MyMembershipResponse,
@@ -28,6 +30,7 @@ export interface DemoStoreState {
   checkins: CheckInResponse[];
   supportRequests: SupportRequestResponse[];
   communities: CommunityResponse[];
+  communityMembers: Record<number, CommunityMemberView[]>;
   memberships: MyMembershipResponse[];
   resources: ResourceResponse[];
   participations: ParticipationResponse[];
@@ -282,6 +285,9 @@ export function createInitialDemoState(): DemoStoreState {
         address: "Arcisstraße 21, 80333 München",
         contact_info: "welcome-buddy@tum-community.example",
         website: "https://example.org/munich-welcome",
+        source_type: "invisible_curated",
+        verification_status: "verified",
+        is_official_partner: false,
         created_by: 1,
         is_active: true,
         created_at: "2026-11-28T10:15:00Z",
@@ -296,6 +302,9 @@ export function createInitialDemoState(): DemoStoreState {
         address: "Motorama, Rosenheimer Str. 30, München",
         contact_info: "+49 89 0000 4127",
         website: "https://example.org/digital-seniors",
+        source_type: "invisible_curated",
+        verification_status: "verified",
+        is_official_partner: false,
         created_by: 1,
         is_active: true,
         created_at: "2026-11-30T11:32:00Z",
@@ -310,6 +319,9 @@ export function createInitialDemoState(): DemoStoreState {
         address: "Friedrichstraße 114, Berlin",
         contact_info: "care@berlin-peers.example",
         website: "https://example.org/berlin-peers",
+        source_type: "invisible_curated",
+        verification_status: "verified",
+        is_official_partner: false,
         created_by: 1,
         is_active: true,
         created_at: "2026-12-01T08:47:00Z",
@@ -324,6 +336,9 @@ export function createInitialDemoState(): DemoStoreState {
         address: "100 Feet Road, Indiranagar, Bengaluru",
         contact_info: "+91 80 0000 8823",
         website: "https://example.org/silver-hub",
+        source_type: "invisible_curated",
+        verification_status: "verified",
+        is_official_partner: false,
         created_by: 1,
         is_active: true,
         created_at: "2026-12-03T09:11:00Z",
@@ -605,7 +620,158 @@ export function createInitialDemoState(): DemoStoreState {
         },
       ],
     },
+    communityMembers: {
+      1: [
+        {
+          membership_id: 301,
+          user_id: 101,
+          username: "aarav_muc",
+          display_name: "Aarav (New in Munich)",
+          status: "active",
+          joined_at: "2026-12-03T17:12:00Z",
+          left_at: null,
+        },
+        {
+          membership_id: 302,
+          user_id: 205,
+          username: "elena_muc",
+          display_name: "Elena K.",
+          status: "active",
+          joined_at: "2026-12-01T14:00:00Z",
+          left_at: null,
+        },
+        {
+          membership_id: 303,
+          user_id: 22,
+          username: "lukas_muc",
+          display_name: "Lukas M.",
+          status: "left",
+          joined_at: "2026-10-15T10:00:00Z",
+          left_at: "2026-11-18T19:30:00Z",
+        },
+      ],
+      2: [
+        {
+          membership_id: 304,
+          user_id: 205,
+          username: "elena_muc",
+          display_name: "Elena K.",
+          status: "active",
+          joined_at: "2026-11-25T16:10:00Z",
+          left_at: null,
+        },
+      ],
+      3: [
+        {
+          membership_id: 305,
+          user_id: 22,
+          username: "lukas_muc",
+          display_name: "Lukas M.",
+          status: "active",
+          joined_at: "2026-11-20T09:00:00Z",
+          left_at: null,
+        },
+      ],
+      5: [
+        {
+          membership_id: 306,
+          user_id: 44,
+          username: "mira_blr",
+          display_name: "Mira R.",
+          status: "active",
+          joined_at: "2026-11-12T08:30:00Z",
+          left_at: null,
+        },
+      ],
+    },
   };
+}
+
+const DEMO_CONCEPT_CLUSTERS: Array<[string, string, Set<string>]> = [
+  [
+    "newcomer_study",
+    "newcomer welcome & study support",
+    new Set([
+      "abroad", "adjusting", "anmeldung", "arrived", "buddy", "exam", "international",
+      "library", "moved", "new", "newcomer", "onboarding", "orientation", "registration",
+      "settled", "student", "students", "study", "studying", "university", "welcome",
+    ]),
+  ],
+  [
+    "language_conversation",
+    "language practice & relaxed conversation",
+    new Set([
+      "bilingual", "chai", "coffee", "converse", "conversation", "english", "exchange",
+      "fluent", "german", "language", "practice", "speak", "speaking", "talk", "tandem", "tea",
+    ]),
+  ],
+  [
+    "active_outdoors",
+    "outdoor movement & casual sports",
+    new Set([
+      "active", "badminton", "club", "doubles", "exercise", "fitness", "garden", "hike",
+      "hiking", "movement", "nature", "outdoor", "outdoors", "park", "parks", "sport",
+      "sports", "stroll", "trail", "walk", "walkers", "walking",
+    ]),
+  ],
+  [
+    "digital_accessibility",
+    "digital inclusion & accessible tech help",
+    new Set([
+      "accessible", "accessibility", "banking", "computer", "digital", "elder", "elderly",
+      "grandfather", "grandmother", "grandparent", "grandparents", "laptop", "literacy",
+      "older", "phone", "portal", "reader", "senior", "seniors", "smartphone", "tech",
+      "technology", "telehealth",
+    ]),
+  ],
+  [
+    "remote_coworking",
+    "shared focus & remote work company",
+    new Set([
+      "company", "cowork", "coworking", "desk", "designer", "engineer", "focus",
+      "freelance", "freelancer", "home", "isolated", "quiet", "remote", "silent", "solo",
+      "wfh", "work",
+    ]),
+  ],
+  [
+    "volunteering_mutual_aid",
+    "hands-on volunteering & neighborhood care",
+    new Set([
+      "aid", "care", "charity", "cleanup", "clothing", "companionship", "drive",
+      "essentials", "food", "helping", "neighbor", "neighbors", "neighborhood", "ngo",
+      "pantry", "volunteer", "volunteering", "warmth", "winter",
+    ]),
+  ],
+];
+
+const DEMO_STOP_WORDS = new Set([
+  "a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with",
+]);
+
+function extractDemoTokens(raw?: string | null): { phrases: Set<string>; tokens: Set<string> } {
+  const phrases = new Set<string>();
+  const tokens = new Set<string>();
+  if (!raw) return { phrases, tokens };
+  for (const part of raw.split(/[,;|\n]+/)) {
+    const cleaned = part.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!cleaned) continue;
+    phrases.add(cleaned);
+    for (const word of cleaned.match(/[a-z0-9]+/g) || []) {
+      if (word.length >= 2 && !DEMO_STOP_WORDS.has(word)) tokens.add(word);
+    }
+  }
+  return { phrases, tokens };
+}
+
+function matchDemoConcepts(tokens: Set<string>): Map<string, { label: string; cues: string[] }> {
+  const out = new Map<string, { label: string; cues: string[] }>();
+  for (const [id, label, cues] of DEMO_CONCEPT_CLUSTERS) {
+    const hits = Array.from(tokens).filter((t) => cues.has(t)).sort();
+    if (hits.length > 0) {
+      out.set(id, { label, cues: hits });
+    }
+  }
+  return out;
 }
 
 export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesResponse {
@@ -622,54 +788,94 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
       limit: 20,
       offset: 0,
       recommendations: [],
+      recommended_events: [],
     };
   }
 
-  const userInterests = (state.profile.interests || "")
-    .toLowerCase()
-    .split(/[,;|\n]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const userPhrases = new Set<string>();
+  const userTokens = new Set<string>();
+
+  const pExtracted = extractDemoTokens(state.profile.interests);
+  pExtracted.phrases.forEach((p) => userPhrases.add(p));
+  pExtracted.tokens.forEach((t) => userTokens.add(t));
+
+  for (const checkin of state.checkins) {
+    if (checkin.is_private) continue;
+    const cExtracted = extractDemoTokens(checkin.interests);
+    cExtracted.phrases.forEach((p) => userPhrases.add(p));
+    cExtracted.tokens.forEach((t) => userTokens.add(t));
+    if (checkin.connection_need) {
+      const nExtracted = extractDemoTokens(checkin.connection_need);
+      nExtracted.phrases.forEach((p) => userPhrases.add(p));
+      nExtracted.tokens.forEach((t) => userTokens.add(t));
+    }
+  }
+
+  const userConcepts = matchDemoConcepts(userTokens);
   const userCity = (state.profile.city || "").trim().toLowerCase();
   const userDays = new Set(state.profile.availability?.days || []);
   const userSlots = new Set(state.profile.availability?.time_slots || []);
+  const joinedIds = new Set(
+    state.memberships.filter((m) => m.status === "active").map((m) => m.community_id)
+  );
 
   const recommendations = state.communities
-    .filter((c) => c.is_active)
+    .filter((c) => c.is_active && !joinedIds.has(c.id))
     .map((community) => {
-      let score = 17;
       const reasons: string[] = [];
+      let interestScore = 0;
 
-      const cat = (community.category || "").toLowerCase();
-      const desc = (community.description || "").toLowerCase();
-      const matchedInterest = userInterests.find(
-        (i) => cat.includes(i) || i.includes(cat) || desc.includes(i)
-      );
-      if (matchedInterest) {
-        score += 44;
-        reasons.push(`Matched interest with '${community.category}'`);
+      const catExt = extractDemoTokens(community.category);
+      const exactCat = Array.from(catExt.phrases).some((p) => userPhrases.has(p));
+      const catOverlap = Array.from(catExt.tokens).filter((t) => userTokens.has(t));
+
+      if (exactCat) {
+        interestScore += 50;
+        reasons.push(`Matched interest with category '${community.category}'`);
+      } else if (catOverlap.length > 0) {
+        interestScore += 30;
+        reasons.push(`Interest overlap (${catOverlap.join(", ")}) with category '${community.category}'`);
       }
 
-      if (userCity && community.city?.toLowerCase() === userCity) {
-        score += 24;
-        reasons.push(`Same city: ${community.city}`);
+      const detailExt = extractDemoTokens(`${community.name} ${community.description || ""}`);
+      const detailOverlap = Array.from(detailExt.tokens).filter((t) => userTokens.has(t));
+      if (detailOverlap.length > 0) {
+        interestScore += Math.min(10, 5 * detailOverlap.length);
+        reasons.push(`Interest keyword match (${detailOverlap.slice(0, 3).join(", ")}) in community details`);
       }
 
+      if (interestScore === 0 && userConcepts.size > 0) {
+        const targetTokens = new Set([...catExt.tokens, ...detailExt.tokens]);
+        const targetConcepts = matchDemoConcepts(targetTokens);
+        const shared = Array.from(userConcepts.entries()).filter(([id]) => targetConcepts.has(id));
+        if (shared.length > 0) {
+          interestScore = shared.length >= 2 ? 35 : 25;
+          for (const [, info] of shared.slice(0, 2)) {
+            reasons.push(`Intent alignment (${info.label}: ${info.cues.slice(0, 3).join(", ")})`);
+          }
+        }
+      }
+
+      if (interestScore === 0) return null;
+
+      let cityScore = 0;
+      if (userCity && community.city?.trim().toLowerCase() === userCity) {
+        cityScore = 25;
+        reasons.push(`Located in your preferred city (${community.city})`);
+      }
+
+      let availScore = 0;
       const commDays = community.availability?.days || [];
       const overlapDays = commDays.filter((d) => userDays.has(d));
+      if (overlapDays.length > 0) {
+        availScore += 8;
+        reasons.push(`Schedule aligns on ${overlapDays.join(", ")}`);
+      }
       const commSlots = community.availability?.time_slots || [];
       const overlapSlots = commSlots.filter((s) => userSlots.has(s));
-
-      if (overlapDays.length > 0 || overlapSlots.length > 0) {
-        score += 14;
-        const parts: string[] = [];
-        if (overlapDays.length > 0) parts.push(overlapDays.join(", ").toUpperCase());
-        if (overlapSlots.length > 0) parts.push(overlapSlots.join(", "));
-        reasons.push(`Shared availability (${parts.join(" · ")})`);
-      }
-
-      if (reasons.length === 0) {
-        reasons.push("Open active community in network");
+      if (overlapSlots.length > 0) {
+        availScore += 7;
+        reasons.push(`Time slot aligns (${overlapSlots.join(", ")})`);
       }
 
       return {
@@ -679,20 +885,82 @@ export function computeDemoMatches(state: DemoStoreState): MatchingCommunitiesRe
         category: community.category,
         city: community.city,
         availability: community.availability,
-        relevance_score: Math.min(99, score),
+        relevance_score: Math.min(100, interestScore + cityScore + availScore),
         match_reasons: reasons,
       };
     })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+    .sort((a, b) => b.relevance_score - a.relevance_score);
+
+  const matchedCommunityIds = new Set(recommendations.map((r) => r.community_id));
+  const recommended_events: EventRecommendation[] = state.charityEvents
+    .filter((ev) => ev.status === "upcoming")
+    .map((ev) => {
+      const evReasons: string[] = [];
+      let topicScore = 0;
+
+      const evExt = extractDemoTokens(
+        `${ev.event_type}, ${ev.cause}, ${ev.title}, ${ev.description || ""}`
+      );
+      const literalHits = Array.from(evExt.tokens).filter((t) => userTokens.has(t));
+      if (literalHits.length > 0) {
+        topicScore += Math.min(35, 15 + 5 * literalHits.length);
+        evReasons.push(`Matches interest keywords (${literalHits.slice(0, 3).join(", ")})`);
+      } else if (userConcepts.size > 0) {
+        const evConcepts = matchDemoConcepts(evExt.tokens);
+        const shared = Array.from(userConcepts.entries()).filter(([id]) => evConcepts.has(id));
+        if (shared.length > 0) {
+          topicScore += shared.length >= 2 ? 30 : 22;
+          evReasons.push(`Aligns with ${shared[0][1].label} (${shared[0][1].cues.slice(0, 2).join(", ")})`);
+        }
+      }
+
+      const collabIds = ev.collaborating_communities.map((c) => c.id);
+      let collabScore = 0;
+      if (collabIds.some((id) => joinedIds.has(id))) {
+        collabScore = 30;
+        evReasons.push("Collaborates with a community you joined");
+      } else if (collabIds.some((id) => matchedCommunityIds.has(id))) {
+        collabScore = 20;
+        evReasons.push("Collaborates with one of your recommended communities");
+      }
+
+      if (topicScore === 0 && collabScore === 0) return null;
+
+      let cityScore = 0;
+      if (userCity && ev.location.toLowerCase().includes(userCity)) {
+        cityScore = 25;
+        evReasons.push(`Happening in ${state.profile.city || userCity}`);
+      }
+
+      return {
+        event_id: ev.id,
+        title: ev.title,
+        description: ev.description,
+        event_date: ev.event_date,
+        event_time: ev.event_time,
+        location: ev.location,
+        event_type: ev.event_type,
+        cause: ev.cause,
+        organization_mode: ev.organization_mode,
+        partner_ngo_name: ev.partner_ngo_name,
+        participant_count: ev.participant_count,
+        is_joined: ev.is_joined,
+        relevance_score: Math.min(100, topicScore + collabScore + cityScore),
+        match_reasons: evReasons,
+      };
+    })
+    .filter((item): item is EventRecommendation => item !== null)
     .sort((a, b) => b.relevance_score - a.relevance_score);
 
   return {
     matching_enabled: true,
-    message:
-      "Explainable deterministic matches based solely on your consented profile, city, and optional availability.",
+    message: `Found ${recommendations.length} matching active community recommendation(s).`,
     total: recommendations.length,
     limit: 20,
     offset: 0,
     recommendations,
+    recommended_events,
   };
 }
 

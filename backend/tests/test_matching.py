@@ -212,3 +212,115 @@ def test_empty_interests_cross_user_isolation_and_pagination(client):
     returned_ids = [r["community_id"] for r in page1["recommendations"] + page2["recommendations"]]
     assert sorted(returned_ids) == sorted(created_ids)
     assert "Hidden User B" not in str(page1)
+
+
+def test_deterministic_intent_matching_and_upcoming_charity_events(client):
+    creator = register_and_login(client, "intent_c@example.com", "intentcreator")
+    user = register_and_login(client, "intent_u@example.com", "intentuser")
+
+    study_comm = client.post(
+        "/communities/",
+        headers=creator["headers"],
+        json={
+            "name": "Munich International Library Table",
+            "description": "Calm peer sessions and orientation",
+            "category": "Study Buddy",
+            "city": "Munich",
+        },
+    ).json()
+
+    # Non-overlapping literal keywords ("just arrived", "grandfather smartphone")
+    digital_comm = client.post(
+        "/communities/",
+        headers=creator["headers"],
+        json={
+            "name": "Silver Bridge Helpers",
+            "description": "Patient digital guidance for seniors with portals",
+            "category": "Digital Assistance",
+            "city": "Munich",
+        },
+    ).json()
+
+    upcoming_ev = client.post(
+        "/charity-events/",
+        headers=creator["headers"],
+        json={
+            "title": "Newcomer Warmth & Library Welcome Drive",
+            "description": "Help organize warm scarves and university welcome kits",
+            "event_date": "2027-02-14",
+            "event_time": "10:00 AM",
+            "location": "Munich Central Library",
+            "event_type": "Volunteering",
+            "cause": "Newcomer support",
+            "organization_mode": "collaborative",
+            "community_ids": [study_comm["id"]],
+        },
+    ).json()
+
+    past_ev = client.post(
+        "/charity-events/",
+        headers=creator["headers"],
+        json={
+            "title": "Completed Munich Cleanup",
+            "description": "Past park cleanup",
+            "event_date": "2025-10-01",
+            "event_time": "09:00 AM",
+            "location": "Munich Park",
+            "event_type": "Community Cleanup",
+            "cause": "Neighborhood care",
+            "organization_mode": "independent",
+        },
+    ).json()
+    client.put(
+        f"/charity-events/{past_ev['id']}",
+        headers=creator["headers"],
+        json={"status": "completed"},
+    )
+
+    # User writes natural everyday phrases rather than exact "Study Buddy" category name
+    client.put(
+        "/profile/me",
+        headers=user["headers"],
+        json={
+            "interests": "just arrived abroad, registration help, grandfather smartphone",
+            "city": "Munich",
+        },
+    )
+    client.put(
+        "/privacy/consents",
+        headers=user["headers"],
+        json={"interest_matching": True},
+    )
+
+    res = client.get("/matching/communities", headers=user["headers"])
+    assert res.status_code == 200
+    body = res.json()
+    assert body["matching_enabled"] is True
+
+    rec_ids = [r["community_id"] for r in body["recommendations"]]
+    assert study_comm["id"] in rec_ids
+    assert digital_comm["id"] in rec_ids
+    assert any(
+        "intent alignment" in reason.lower()
+        for r in body["recommendations"]
+        for reason in r["match_reasons"]
+    )
+
+    # Upcoming relevant charity event included; completed event excluded
+    ev_ids = [e["event_id"] for e in body["recommended_events"]]
+    assert upcoming_ev["id"] in ev_ids
+    assert past_ev["id"] not in ev_ids
+    matched_ev = next(e for e in body["recommended_events"] if e["event_id"] == upcoming_ev["id"])
+    assert matched_ev["relevance_score"] > 0
+    assert matched_ev["match_reasons"]
+
+    # Withdrawing consent must hide both community and event recommendations
+    client.put(
+        "/privacy/consents",
+        headers=user["headers"],
+        json={"interest_matching": False},
+    )
+    revoked = client.get("/matching/communities", headers=user["headers"]).json()
+    assert revoked["matching_enabled"] is False
+    assert revoked["recommendations"] == []
+    assert revoked["recommended_events"] == []

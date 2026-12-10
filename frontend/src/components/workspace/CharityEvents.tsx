@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   Buildings,
   Calendar,
+  CalendarPlus,
   CheckCircle,
   Clock,
   Handshake,
@@ -18,6 +19,7 @@ import {
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { invisibleApi } from "@/lib/api";
+import { downloadEventIcs } from "@/lib/calendar";
 import { getCharityEventPhoto } from "@/lib/community-photos";
 import {
   CharityEventOrganizationMode,
@@ -809,13 +811,30 @@ export function CharityEvents() {
                 </div>
 
                 <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] px-6 pb-6 pt-4">
-                  <button
-                    type="button"
-                    onClick={() => setSelectedEventId(ev.id)}
-                    className="surface-elevated button-xsm rounded-lg px-3 py-1.5 text-[var(--text-primary)] transition-colors hover:text-teal-400"
-                  >
-                    {isOrganizer ? "Details & manage" : "View details"}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEventId(ev.id)}
+                      className="surface-elevated button-xsm rounded-lg px-3 py-1.5 text-[var(--text-primary)] transition-colors hover:text-teal-400"
+                    >
+                      {isOrganizer ? "Details & manage" : "View details"}
+                    </button>
+
+                    {ev.status === "upcoming" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          downloadEventIcs(ev);
+                          notify("Downloaded calendar file (.ics).", "teal");
+                        }}
+                        aria-label={`Add ${ev.title} to calendar`}
+                        className="surface-elevated button-xsm inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[var(--text-secondary)] transition-colors hover:text-teal-400"
+                      >
+                        <CalendarPlus className="h-3.5 w-3.5" />
+                        <span>.ics</span>
+                      </button>
+                    )}
+                  </div>
 
                   {canJoinOrLeave && (
                     <button
@@ -1029,6 +1048,18 @@ export function CharityEvents() {
                       You are registered to volunteer at this event.
                     </span>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      downloadEventIcs(selectedEvent);
+                      notify("Downloaded calendar file (.ics).", "teal");
+                    }}
+                    className="button-sm surface-card inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-[var(--text-primary)] transition-colors hover:text-teal-400"
+                  >
+                    <CalendarPlus className="h-4 w-4" />
+                    <span>Add to calendar (.ics)</span>
+                  </button>
 
                   <button
                     type="button"

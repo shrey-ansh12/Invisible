@@ -8,6 +8,7 @@ import {
   CommunityResponse,
   ConnectionGapItem,
   MyMembershipResponse,
+  ResourceResponse,
 } from "@/lib/types";
 
 interface InclusionMapCanvasProps {
@@ -15,8 +16,9 @@ interface InclusionMapCanvasProps {
   basemapStyle?: BasemapStyle;
   gaps: ConnectionGapItem[];
   communities: CommunityResponse[];
+  externalListings?: ResourceResponse[];
   memberships: MyMembershipResponse[];
-  layerFilter: "all" | "gaps" | "joined";
+  layerFilter: "all" | "gaps" | "joined" | "external";
   focusCoords?: [number, number] | null;
   dropPinMode?: boolean;
   droppedPin?: [number, number] | null;
@@ -50,6 +52,7 @@ export default function InclusionMapCanvas(props: InclusionMapCanvasProps) {
         isLight={props.isLight}
         gaps={props.gaps}
         communities={props.communities}
+        externalListings={props.externalListings}
         memberships={props.memberships}
         layerFilter={props.layerFilter}
         onToggleJoin={props.onToggleJoin}

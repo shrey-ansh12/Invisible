@@ -13,6 +13,7 @@ import {
   CheckInCreate,
   CheckInResponse,
   CommunityCreate,
+  CommunityMemberView,
   CommunityResponse,
   ConnectionGapsResponse,
   ConsentAuditEntryResponse,
@@ -24,6 +25,7 @@ import {
   MembershipResponse,
   MyMembershipResponse,
   OpportunityRadarResponse,
+  ParticipationCreate,
   ParticipationResponse,
   PrivacyPreferenceResponse,
   ProfileResponse,
@@ -365,6 +367,31 @@ class InvisibleApiClient {
     return this.request<MyMembershipResponse[]>("/memberships/my?status=active");
   }
 
+  async getCommunityMembers(
+    communityId: number,
+    statusFilter: "active" | "left" | "all" = "active"
+  ): Promise<CommunityMemberView[]> {
+    if (this.mode === "demo") {
+      const community = this.demoState.communities.find(
+        (c) => c.id === communityId
+      );
+      if (!community) throw new Error("Community not found");
+      const allowed =
+        this.demoState.user.is_admin ||
+        (community.created_by !== null &&
+          community.created_by === this.demoState.user.id);
+      if (!allowed) {
+        throw new Error("Not authorized to view members of this community");
+      }
+      const rows = this.demoState.communityMembers[communityId] || [];
+      if (statusFilter === "all") return [...rows];
+      return rows.filter((r) => r.status === statusFilter);
+    }
+    return this.request<CommunityMemberView[]>(
+      `/communities/${communityId}/members?status=${statusFilter}`
+    );
+  }
+
   async joinCommunity(communityId: number): Promise<MembershipResponse> {
     if (this.mode === "demo") {
       const community = this.demoState.communities.find(
@@ -396,6 +423,26 @@ class InvisibleApiClient {
         });
       }
       this.demoState.impactSummary.memberships.active_memberships += 1;
+      const memberList = this.demoState.communityMembers[communityId] || [];
+      const existingMember = memberList.find(
+        (m) => m.user_id === this.demoState.user.id
+      );
+      if (existingMember) {
+        existingMember.status = "active";
+        existingMember.joined_at = now;
+        existingMember.left_at = null;
+      } else {
+        memberList.push({
+          membership_id: existing?.id || Math.floor(Math.random() * 9000) + 400,
+          user_id: this.demoState.user.id,
+          username: this.demoState.user.username,
+          display_name: this.demoState.profile.display_name,
+          status: "active",
+          joined_at: now,
+          left_at: null,
+        });
+      }
+      this.demoState.communityMembers[communityId] = memberList;
       return {
         id: existing?.id || 999,
         user_id: this.demoState.user.id,
@@ -418,6 +465,14 @@ class InvisibleApiClient {
           ? { ...m, status: "left", left_at: now }
           : m
       );
+      const memberList = this.demoState.communityMembers[communityId];
+      if (memberList) {
+        this.demoState.communityMembers[communityId] = memberList.map((m) =>
+          m.user_id === this.demoState.user.id
+            ? { ...m, status: "left", left_at: now }
+            : m
+        );
+      }
       this.demoState.impactSummary.memberships.active_memberships = Math.max(
         0,
         this.demoState.impactSummary.memberships.active_memberships - 1
@@ -429,19 +484,67 @@ class InvisibleApiClient {
     });
   }
 
-  async getResources(city?: string, category?: string): Promise<ResourceResponse[]> {
+  async getResources(
+    cityOrFilters?:
+      | string
+      | {
+          city?: string;
+          category?: string;
+          state_region?: string;
+          country?: string;
+          organization_kind?: string;
+          source_type?: string;
+          verification_status?: string;
+          q?: string;
+        },
+    categoryArg?: string
+  ): Promise<ResourceResponse[]> {
+    const filters =
+      typeof cityOrFilters === "string" || cityOrFilters === undefined
+        ? { city: cityOrFilters, category: categoryArg }
+        : cityOrFilters;
+
     if (this.mode === "demo") {
+      // Demo sandbox keeps simulated curated Support Hub entries strictly separate
+      // from live DB external public listings.
       return this.demoState.resources.filter((r) => {
         const cityOk =
-          !city || r.city?.toLowerCase().includes(city.toLowerCase());
+          !filters.city ||
+          r.city?.toLowerCase().includes(filters.city.toLowerCase());
         const catOk =
-          !category || r.category?.toLowerCase().includes(category.toLowerCase());
-        return cityOk && catOk;
+          !filters.category ||
+          r.category?.toLowerCase().includes(filters.category.toLowerCase());
+        const kindOk =
+          !filters.organization_kind ||
+          r.organization_kind?.toLowerCase() ===
+            filters.organization_kind.toLowerCase();
+        const sourceOk =
+          !filters.source_type ||
+          (r.source_type || "invisible_curated").toLowerCase() ===
+            filters.source_type.toLowerCase();
+        const q = filters.q?.trim().toLowerCase();
+        const qOk =
+          !q ||
+          `${r.name} ${r.description || ""} ${r.category || ""} ${r.city || ""} ${
+            r.address || ""
+          }`
+            .toLowerCase()
+            .includes(q);
+        return cityOk && catOk && kindOk && sourceOk && qOk;
       });
     }
+
     const params = new URLSearchParams();
-    if (city) params.set("city", city);
-    if (category) params.set("category", category);
+    if (filters.city) params.set("city", filters.city);
+    if (filters.category) params.set("category", filters.category);
+    if (filters.state_region) params.set("state_region", filters.state_region);
+    if (filters.country) params.set("country", filters.country);
+    if (filters.organization_kind)
+      params.set("organization_kind", filters.organization_kind);
+    if (filters.source_type) params.set("source_type", filters.source_type);
+    if (filters.verification_status)
+      params.set("verification_status", filters.verification_status);
+    if (filters.q) params.set("q", filters.q);
     const qs = params.toString();
     return this.request<ResourceResponse[]>(
       `/resources/${qs ? `?${qs}` : ""}`,
@@ -473,6 +576,76 @@ class InvisibleApiClient {
   async getMyParticipations(): Promise<ParticipationResponse[]> {
     if (this.mode === "demo") return [...this.demoState.participations];
     return this.request<ParticipationResponse[]>("/impact/participation/my");
+  }
+
+  async recordParticipation(
+    payload: ParticipationCreate
+  ): Promise<ParticipationResponse> {
+    if (this.mode === "demo") {
+      const community = this.demoState.communities.find(
+        (c) => c.id === payload.community_id && c.is_active
+      );
+      if (!community) {
+        throw new Error("Community not found or inactive");
+      }
+      const allowed =
+        this.demoState.user.is_admin ||
+        (community.created_by !== null &&
+          community.created_by === this.demoState.user.id);
+      if (!allowed) {
+        throw new Error(
+          "Only the community creator or an administrator can record participation"
+        );
+      }
+
+      const memberList =
+        this.demoState.communityMembers[payload.community_id] || [];
+      const activeMember = memberList.find(
+        (m) => m.user_id === payload.user_id && m.status === "active"
+      );
+      if (!activeMember) {
+        throw new Error(
+          "User must be an active member of the community to record participation"
+        );
+      }
+
+      const duplicate = this.demoState.participations.some(
+        (p) =>
+          p.user_id === payload.user_id &&
+          p.community_id === payload.community_id &&
+          p.activity_title.toLowerCase() ===
+            payload.activity_title.trim().toLowerCase() &&
+          p.activity_date === payload.activity_date
+      );
+      if (duplicate) {
+        throw new Error(
+          "Duplicate participation record for this user, community, activity, and date"
+        );
+      }
+
+      const record: ParticipationResponse = {
+        id: Math.floor(Math.random() * 9000) + 600,
+        user_id: payload.user_id,
+        community_id: payload.community_id,
+        recorded_by: this.demoState.user.id,
+        activity_title: payload.activity_title.trim(),
+        activity_date: payload.activity_date,
+        notes: payload.notes?.trim() || null,
+        user_confirmed: false,
+        confirmed_at: null,
+        created_at: new Date().toISOString(),
+      };
+
+      if (payload.user_id === this.demoState.user.id) {
+        this.demoState.participations.unshift(record);
+      }
+      this.demoState.impactSummary.participation.pending_confirmation_records += 1;
+      return record;
+    }
+    return this.request<ParticipationResponse>("/impact/participation", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   }
 
   async confirmParticipation(

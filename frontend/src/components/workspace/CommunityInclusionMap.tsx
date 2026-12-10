@@ -28,12 +28,14 @@ import {
   searchWorldCities,
   WorldCity,
 } from "@/lib/city-coords";
+import { EXTERNAL_NCR_PRIORITY1_LISTINGS } from "@/lib/external-pilot-data";
 import { LANGUAGE_LIST } from "@/lib/i18n";
 import {
   BasemapStyle,
   CommunityOpportunityItem,
   CommunityResponse,
   DemandLevel,
+  ResourceResponse,
 } from "@/lib/types";
 
 const InclusionMapCanvas = dynamic(() => import("./InclusionMapCanvas"), {
@@ -67,10 +69,12 @@ type SortFilter = "relevance" | "gap" | "active";
 export function CommunityInclusionMap() {
   const {
     isLight,
+    sessionMode,
     dict,
     connectionGaps,
     opportunityRadar,
     communities,
+    resources,
     memberships,
     refreshAll,
     notify,
@@ -81,13 +85,14 @@ export function CommunityInclusionMap() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [viewMode, setViewMode] = useState<"map" | "table">("map");
   const [basemapStyle, setBasemapStyle] = useState<BasemapStyle>("esri");
-  const [layerFilter, setLayerFilter] = useState<"all" | "gaps" | "joined">(
-    "all"
-  );
+  const [layerFilter, setLayerFilter] = useState<
+    "all" | "gaps" | "joined" | "external"
+  >("all");
 
   // Filters
   const [searchText, setSearchText] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [extKindFilter, setExtKindFilter] = useState("ALL");
   const [languageFilter, setLanguageFilter] = useState("all");
   const [formatFilter, setFormatFilter] = useState<FormatFilter>("all");
   const [sortFilter, setSortFilter] = useState<SortFilter>("relevance");
@@ -205,6 +210,7 @@ export function CommunityInclusionMap() {
   const resetAllFilters = () => {
     setSearchText("");
     setCategoryFilter("all");
+    setExtKindFilter("ALL");
     setLanguageFilter("all");
     setFormatFilter("all");
     setSortFilter("relevance");
@@ -301,9 +307,48 @@ export function CommunityInclusionMap() {
     activeWorldCity,
   ]);
 
+  const baseExternalListings = useMemo<ResourceResponse[]>(() => {
+    const liveExternal = resources.filter(
+      (r) => r.source_type === "external_public"
+    );
+    if (sessionMode === "live") {
+      return liveExternal;
+    }
+    return EXTERNAL_NCR_PRIORITY1_LISTINGS;
+  }, [resources, sessionMode]);
+
+  const filteredExternalListings = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    return baseExternalListings.filter((r) => {
+      if (
+        activeWorldCity &&
+        r.city?.toLowerCase() !== activeWorldCity.name.toLowerCase()
+      ) {
+        return false;
+      }
+      if (cityFilter !== "ALL" && r.city !== cityFilter) return false;
+      if (extKindFilter !== "ALL" && r.organization_kind !== extKindFilter) {
+        return false;
+      }
+      if (q) {
+        const hay = `${r.name} ${r.category || ""} ${r.city || ""} ${
+          r.address || ""
+        } ${r.volunteer_info || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [baseExternalListings, activeWorldCity, cityFilter, extKindFilter, searchText]);
+
   const cities = useMemo(
-    () => Array.from(new Set(baseGaps.map((g) => g.city))),
-    [baseGaps]
+    () =>
+      Array.from(
+        new Set([
+          ...baseGaps.map((g) => g.city),
+          ...baseExternalListings.map((e) => e.city).filter((c): c is string => Boolean(c)),
+        ])
+      ),
+    [baseGaps, baseExternalListings]
   );
 
   const handleToggleJoin = async (communityId: number, joined: boolean) => {
@@ -434,6 +479,10 @@ export function CommunityInclusionMap() {
                   {
                     id: "joined",
                     label: `${mt.layerJoined} (${memberships.length})`,
+                  },
+                  {
+                    id: "external",
+                    label: `External (${filteredExternalListings.length})`,
                   },
                 ] as const
               ).map((btn) => (
@@ -627,6 +676,33 @@ export function CommunityInclusionMap() {
                   </select>
                 </div>
 
+                {/* Organization Kind Filter (for External Directory) */}
+                <div>
+                  <label
+                    htmlFor="map-ext-kind-filter"
+                    className="caption-3 mb-1 block text-amber-500"
+                  >
+                    External organization type
+                  </label>
+                  <select
+                    id="map-ext-kind-filter"
+                    value={extKindFilter}
+                    onChange={(e) => setExtKindFilter(e.target.value)}
+                    className="body-6 w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-2 text-[var(--text-primary)]"
+                  >
+                    <option value="ALL">All external types</option>
+                    <option value="ngo">NGO</option>
+                    <option value="volunteering">Volunteering</option>
+                    <option value="sports_club">Sports &amp; Fitness</option>
+                    <option value="library">Library &amp; Reading</option>
+                    <option value="senior_support">Senior Support</option>
+                    <option value="civic_hub">Civic Hub</option>
+                    <option value="community_directory">
+                      Community Directory
+                    </option>
+                  </select>
+                </div>
+
                 {/* Sort By */}
                 <div>
                   <label
@@ -802,6 +878,7 @@ export function CommunityInclusionMap() {
                 basemapStyle={basemapStyle}
                 gaps={filteredGaps}
                 communities={filteredCommunities}
+                externalListings={filteredExternalListings}
                 memberships={memberships}
                 layerFilter={layerFilter}
                 focusCoords={focusCoords}
@@ -823,57 +900,135 @@ export function CommunityInclusionMap() {
                 onToggleJoin={handleToggleJoin}
               />
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
-                <table className="w-full text-left text-sm">
-                  <thead className="surface-elevated text-xs uppercase text-[var(--text-secondary)]">
-                    <tr>
-                      <th className="px-4 py-3">{mt.thCity}</th>
-                      <th className="px-4 py-3">{mt.thCategory}</th>
-                      <th className="px-4 py-3">{mt.thDemand}</th>
-                      <th className="px-4 py-3">{mt.thActive}</th>
-                      <th className="px-4 py-3">{mt.thStatus}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {filteredGaps.map((g) => (
-                      <tr key={`${g.city}-${g.category}`}>
-                        <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
-                          {g.city}
-                        </td>
-                        <td className="px-4 py-3 text-[var(--text-secondary)]">
-                          {formatCategory(g.category)}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-[var(--text-primary)]">
-                          {g.demand_band}
-                        </td>
-                        <td className="px-4 py-3 font-mono text-[var(--text-primary)]">
-                          {g.active_communities_available}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`caption-3 ${
-                              g.unmet_gap
-                                ? "text-amber-400"
-                                : "text-emerald-400"
-                            }`}
-                          >
-                            {g.unmet_gap ? mt.statusUnmet : mt.statusCovered}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                    {filteredGaps.length === 0 && (
+              <div className="space-y-6">
+                <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+                  <table className="w-full text-left text-sm">
+                    <thead className="surface-elevated text-xs uppercase text-[var(--text-secondary)]">
                       <tr>
-                        <td
-                          colSpan={5}
-                          className="px-4 py-6 text-center text-[var(--text-secondary)]"
-                        >
-                          {mt.noMatches}
-                        </td>
+                        <th className="px-4 py-3">{mt.thCity}</th>
+                        <th className="px-4 py-3">{mt.thCategory}</th>
+                        <th className="px-4 py-3">{mt.thDemand}</th>
+                        <th className="px-4 py-3">{mt.thActive}</th>
+                        <th className="px-4 py-3">{mt.thStatus}</th>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                      {filteredGaps.map((g) => (
+                        <tr key={`${g.city}-${g.category}`}>
+                          <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
+                            {g.city}
+                          </td>
+                          <td className="px-4 py-3 text-[var(--text-secondary)]">
+                            {formatCategory(g.category)}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[var(--text-primary)]">
+                            {g.demand_band}
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[var(--text-primary)]">
+                            {g.active_communities_available}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`caption-3 ${
+                                g.unmet_gap
+                                  ? "text-amber-400"
+                                  : "text-emerald-400"
+                              }`}
+                            >
+                              {g.unmet_gap ? mt.statusUnmet : mt.statusCovered}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                      {filteredGaps.length === 0 && (
+                        <tr>
+                          <td
+                            colSpan={5}
+                            className="px-4 py-6 text-center text-[var(--text-secondary)]"
+                          >
+                            {mt.noMatches}
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* External Public Directory Table */}
+                {filteredExternalListings.length > 0 && (
+                  <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
+                    <div className="surface-elevated flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
+                      <span className="caption-3 text-blue-400">
+                        External Public Organizations (
+                        {filteredExternalListings.length})
+                      </span>
+                      <span className="caption-5 text-[var(--text-secondary)]">
+                        City-level markers are approximate unless exact
+                        coordinates exist.
+                      </span>
+                    </div>
+                    <table className="w-full text-left text-sm">
+                      <thead className="surface-elevated text-xs uppercase text-[var(--text-secondary)]">
+                        <tr>
+                          <th className="px-4 py-3">Organization</th>
+                          <th className="px-4 py-3">{mt.thCity}</th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3">Verified Address</th>
+                          <th className="px-4 py-3">Official Link</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
+                        {filteredExternalListings.map((ext) => {
+                          const targetUrl = ext.website || ext.source_url;
+                          const label =
+                            ext.organization_kind === "community_directory" ||
+                            Boolean(ext.website?.includes("meetup.com"))
+                              ? "Visit Source"
+                              : "Visit Official Website";
+                          return (
+                            <tr key={ext.external_slug || ext.id}>
+                              <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
+                                {ext.name}
+                              </td>
+                              <td className="px-4 py-3 text-[var(--text-secondary)]">
+                                {ext.city || "—"}
+                              </td>
+                              <td className="px-4 py-3 capitalize">
+                                <span
+                                  className={`caption-4 ${
+                                    ext.verification_status === "verified"
+                                      ? "text-emerald-400"
+                                      : "text-amber-400"
+                                  }`}
+                                >
+                                  {ext.verification_status || "unverified"}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-[var(--text-secondary)]">
+                                {ext.address ||
+                                  "Approximate city-level only (street unavailable)"}
+                              </td>
+                              <td className="px-4 py-3">
+                                {targetUrl ? (
+                                  <a
+                                    href={targetUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="caption-3 text-teal-400 hover:underline"
+                                  >
+                                    {label} &rarr;
+                                  </a>
+                                ) : (
+                                  "—"
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
 
@@ -895,6 +1050,10 @@ export function CommunityInclusionMap() {
                 <span className="caption-4 inline-flex items-center gap-2 text-[var(--text-secondary)]">
                   <span className="h-3 w-3 rounded-full bg-rose-500" />
                   {mt.legendVeryHighGap}
+                </span>
+                <span className="caption-4 inline-flex items-center gap-2 text-[var(--text-secondary)]">
+                  <span className="h-3 w-3 rounded-full bg-blue-500" />
+                  External Public Organization (approx. if no exact coords)
                 </span>
               </div>
 

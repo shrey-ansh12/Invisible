@@ -115,6 +115,16 @@ export interface CommunitySummary {
   is_active: boolean;
 }
 
+export interface CommunityMemberView {
+  membership_id: number;
+  user_id: number;
+  username: string;
+  display_name: string | null;
+  status: string;
+  joined_at: string;
+  left_at: string | null;
+}
+
 export interface MyMembershipResponse {
   id: number;
   community_id: number;
@@ -123,6 +133,9 @@ export interface MyMembershipResponse {
   left_at: string | null;
   community: CommunitySummary;
 }
+
+export type ResourceSourceType = "external_public" | "invisible_curated";
+export type VerificationStatus = "verified" | "partial" | "needs_verification";
 
 export interface ResourceResponse {
   id: number;
@@ -133,6 +146,18 @@ export interface ResourceResponse {
   address: string | null;
   contact_info: string | null;
   website: string | null;
+  external_slug?: string | null;
+  source_type?: ResourceSourceType | string;
+  organization_kind?: string | null;
+  source_url?: string | null;
+  volunteer_info?: string | null;
+  state_region?: string | null;
+  country?: string | null;
+  verification_status?: VerificationStatus | string;
+  verified_at?: string | null;
+  is_official_partner?: boolean;
+  latitude?: number | null;
+  longitude?: number | null;
   created_by: number | null;
   is_active: boolean;
   created_at: string | null;
@@ -218,6 +243,23 @@ export interface CommunityRecommendation {
   match_reasons: string[];
 }
 
+export interface EventRecommendation {
+  event_id: number;
+  title: string;
+  description: string | null;
+  event_date: string;
+  event_time: string;
+  location: string;
+  event_type: string;
+  cause: string;
+  organization_mode: CharityEventOrganizationMode;
+  partner_ngo_name: string | null;
+  participant_count: number;
+  is_joined: boolean;
+  relevance_score: number;
+  match_reasons: string[];
+}
+
 export interface MatchingCommunitiesResponse {
   matching_enabled: boolean;
   message: string;
@@ -225,6 +267,7 @@ export interface MatchingCommunitiesResponse {
   limit: intOrNumber;
   offset: number;
   recommendations: CommunityRecommendation[];
+  recommended_events?: EventRecommendation[];
 }
 
 type intOrNumber = number;
@@ -264,6 +307,14 @@ export interface OpportunityRadarResponse {
   suppressed_cohorts_count: number;
   privacy_notice: string;
   opportunities: CommunityOpportunityItem[];
+}
+
+export interface ParticipationCreate {
+  user_id: number;
+  community_id: number;
+  activity_title: string;
+  activity_date: string;
+  notes?: string | null;
 }
 
 export interface ParticipationResponse {

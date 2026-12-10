@@ -6,6 +6,7 @@ import {
   CommunityResponse,
   ConnectionGapItem,
   MyMembershipResponse,
+  ResourceResponse,
 } from "@/lib/types";
 
 interface GoogleInclusionMapProps {
@@ -13,8 +14,9 @@ interface GoogleInclusionMapProps {
   isLight: boolean;
   gaps: ConnectionGapItem[];
   communities: CommunityResponse[];
+  externalListings?: ResourceResponse[];
   memberships: MyMembershipResponse[];
-  layerFilter: "all" | "gaps" | "joined";
+  layerFilter: "all" | "gaps" | "joined" | "external";
   onToggleJoin: (communityId: number, joined: boolean) => void;
   onAuthFailure: () => void;
 }
@@ -107,6 +109,7 @@ export default function GoogleInclusionMap({
   isLight,
   gaps,
   communities,
+  externalListings = [],
   memberships,
   layerFilter,
   onToggleJoin,
@@ -309,6 +312,102 @@ export default function GoogleInclusionMap({
         }
       }
 
+      if (layerFilter === "all" || layerFilter === "external") {
+        for (let idx = 0; idx < externalListings.length; idx++) {
+          const ext = externalListings[idx];
+          const hasExactCoords =
+            typeof ext.latitude === "number" &&
+            typeof ext.longitude === "number";
+
+          let latLng: [number, number] | null = null;
+          if (hasExactCoords) {
+            latLng = [ext.latitude as number, ext.longitude as number];
+          } else if (ext.city) {
+            const base = await resolveCityCoords(ext.city);
+            if (base && !cancelled) {
+              latLng = jitterCoords(base, idx + 37, 0.018);
+            }
+          }
+          if (!latLng || cancelled) continue;
+
+          const [lat, lng] = latLng;
+          bounds.extend({ lat, lng });
+          hasPoints = true;
+
+          const marker = new gmaps.Marker({
+            map,
+            position: { lat, lng },
+            title: ext.name,
+            icon: {
+              path: gmaps.SymbolPath.CIRCLE,
+              scale: 7.5,
+              fillColor: "#2563eb",
+              fillOpacity: 0.92,
+              strokeColor: "#ffffff",
+              strokeWeight: 2,
+            },
+          });
+
+          marker.addListener("click", () => {
+            if (!infoWindow) return;
+            const el = document.createElement("div");
+            el.style.minWidth = "210px";
+            el.style.padding = "6px";
+            el.style.color = "#111";
+
+            const tag = document.createElement("div");
+            tag.style.fontSize = "11px";
+            tag.style.fontWeight = "700";
+            tag.style.color = "#2563eb";
+            tag.textContent = `External Public Organization · ${
+              ext.city || "Regional"
+            }`;
+            el.appendChild(tag);
+
+            const title = document.createElement("div");
+            title.style.fontSize = "14px";
+            title.style.fontWeight = "600";
+            title.style.marginTop = "4px";
+            title.textContent = ext.name;
+            el.appendChild(title);
+
+            const note = document.createElement("div");
+            note.style.fontSize = "11px";
+            note.style.marginTop = "4px";
+            note.style.color = hasExactCoords ? "#059669" : "#b45309";
+            note.textContent = hasExactCoords
+              ? ext.address || "Exact verified coordinates"
+              : `Approximate city-level position${
+                  ext.address ? ` · ${ext.address}` : ""
+                }`;
+            el.appendChild(note);
+
+            const targetUrl = ext.website || ext.source_url;
+            if (targetUrl) {
+              const link = document.createElement("a");
+              link.href = targetUrl;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent =
+                ext.organization_kind === "community_directory"
+                  ? "Visit Source →"
+                  : "Visit Official Website →";
+              link.style.display = "inline-block";
+              link.style.marginTop = "8px";
+              link.style.fontSize = "12px";
+              link.style.fontWeight = "600";
+              link.style.color = "#2563eb";
+              el.appendChild(link);
+            }
+
+            infoWindow.setContent(el);
+            infoWindow.open({ map, anchor: marker });
+          });
+
+          itemsRef.current.push(marker);
+        }
+      }
+
       if (hasPoints) {
         map.fitBounds(bounds, 48);
       }
@@ -317,7 +416,7 @@ export default function GoogleInclusionMap({
     return () => {
       cancelled = true;
     };
-  }, [ready, gaps, communities, memberships, layerFilter]);
+  }, [ready, gaps, communities, externalListings, memberships, layerFilter]);
 
   return (
     <div className="relative h-[440px] w-full overflow-hidden rounded-xl border border-[var(--border-subtle)]">

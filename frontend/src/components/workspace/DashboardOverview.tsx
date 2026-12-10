@@ -3,13 +3,18 @@
 import { useState } from "react";
 import {
   ArrowRight,
+  Calendar,
+  CalendarPlus,
   Check,
+  CheckCircle,
   LockKey,
+  MapPin,
   Plus,
 } from "@phosphor-icons/react";
 import { useApp } from "@/components/providers/AppProvider";
 import { TypewriterText } from "@/components/ui/TypewriterText";
 import { invisibleApi } from "@/lib/api";
+import { downloadEventIcs } from "@/lib/calendar";
 
 export function DashboardOverview() {
   const {
@@ -303,10 +308,16 @@ export function DashboardOverview() {
   }
 
   // ===========================================================================
-  // INDIVIDUAL SANCTUARY VIEW (Personal Matches, Inbox & Private Check-ins)
+  // INDIVIDUAL SANCTUARY VIEW ("Your Next Offline Step" & Calm Exit)
   // ===========================================================================
   const topRecommendations = (matches?.recommendations || []).slice(0, 3);
+  const topEventRecommendations = (matches?.recommended_events || []).slice(0, 2);
   const latestCheckin = checkins[0];
+  const upcomingJoinedEvents = charityEvents
+    .filter((ev) => ev.status === "upcoming" && ev.is_joined)
+    .sort((a, b) => a.event_date.localeCompare(b.event_date));
+  const nextOfflineEvent = upcomingJoinedEvents[0] || null;
+  const confirmedParticipations = participations.filter((p) => p.user_confirmed);
 
   const handleStartFromNeed = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -366,6 +377,101 @@ export function DashboardOverview() {
         </button>
       </header>
 
+      {/* Your Next Offline Step + Calm Exit Experience */}
+      <section
+        aria-label="Your next offline step"
+        className="surface-card rounded-2xl border border-teal-500/30 p-6 sm:p-7"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <span className="caption-3 inline-flex items-center gap-1.5 text-teal-400">
+              <Calendar className="h-4 w-4" weight="duotone" />
+              <span>Your Next Offline Step</span>
+            </span>
+
+            {nextOfflineEvent ? (
+              <>
+                <h2 className="heading-5 mt-1.5 text-[var(--text-primary)]">
+                  {nextOfflineEvent.title}
+                </h2>
+                <p className="caption-4 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[var(--text-secondary)]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-teal-400" />
+                    {nextOfflineEvent.event_date} · {nextOfflineEvent.event_time}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                    {nextOfflineEvent.location}
+                  </span>
+                </p>
+                <p className="body-6 mt-3 text-[var(--text-secondary)]">
+                  Calm exit ready: your in-person plan is set
+                  {nextOfflineEvent.partner_ngo_name
+                    ? ` with ${nextOfflineEvent.partner_ngo_name}`
+                    : ""}
+                  . Save it to your calendar and step away from the screen until
+                  you meet in person.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="heading-5 mt-1.5 text-[var(--text-primary)]">
+                  Ready whenever you want to take one small real-world step
+                </h2>
+                <p className="body-6 mt-2 text-[var(--text-secondary)]">
+                  INVISIBLE is designed so you do not need to stay online. Pick
+                  one community below or join an upcoming neighborhood event, put
+                  it on your calendar, and close the tab.
+                </p>
+              </>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {nextOfflineEvent ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadEventIcs(nextOfflineEvent);
+                    notify("Downloaded calendar file (.ics).", "teal");
+                  }}
+                  className="button-sm inline-flex items-center gap-2 rounded-lg bg-teal-500 px-3.5 py-2 text-black transition-colors hover:bg-teal-400"
+                >
+                  <CalendarPlus className="h-4 w-4" />
+                  <span>Add to calendar (.ics)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("charity")}
+                  className="button-sm surface-elevated rounded-lg px-3 py-2 text-[var(--text-primary)] hover:text-teal-400"
+                >
+                  View event details
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("charity")}
+                  className="button-sm inline-flex items-center gap-2 rounded-lg bg-teal-500 px-3.5 py-2 text-black transition-colors hover:bg-teal-400"
+                >
+                  <span>Browse upcoming events</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("hub")}
+                  className="button-sm surface-elevated rounded-lg px-3 py-2 text-[var(--text-primary)] hover:text-teal-400"
+                >
+                  Browse communities
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* Need-First Bar ("Start from the need, not the group") */}
       <form
         onSubmit={handleStartFromNeed}
@@ -375,7 +481,7 @@ export function DashboardOverview() {
           type="text"
           value={quickNeed}
           onChange={(e) => setQuickNeed(e.target.value)}
-          placeholder="Start from your need (for example: German language partner, study group, digital help)..."
+          placeholder="Start from your real-world need (for example: just moved, practicing German, weekend walk)..."
           className="body-6 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2 text-[var(--text-primary)]"
         />
         <button
@@ -532,6 +638,30 @@ export function DashboardOverview() {
                 ))}
               </div>
             )}
+
+            {confirmedParticipations.length > 0 && (
+              <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
+                <p className="caption-4 text-[var(--text-secondary)]">
+                  Confirmed in-person sessions ({confirmedParticipations.length})
+                </p>
+                <div className="mt-2 space-y-2">
+                  {confirmedParticipations.slice(0, 3).map((p) => (
+                    <div
+                      key={p.id}
+                      className="flex items-center justify-between gap-2 text-sm"
+                    >
+                      <span className="caption-4 inline-flex items-center gap-1.5 truncate text-[var(--text-primary)]">
+                        <CheckCircle className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <span className="truncate">{p.activity_title}</span>
+                      </span>
+                      <span className="caption-5 shrink-0 text-[var(--text-secondary)]">
+                        {p.activity_date}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Latest Check-in */}
@@ -570,20 +700,38 @@ export function DashboardOverview() {
           <section className="surface-card rounded-xl p-6">
             <div className="flex items-center justify-between">
               <h2 className="title-3 text-[var(--text-primary)]">
-                Charity &amp; volunteering
+                Matched upcoming events
               </h2>
               <button
                 type="button"
                 onClick={() => setActiveTab("charity")}
                 className="caption-3 text-teal-400 hover:underline"
               >
-                Explore events
+                All events
               </button>
             </div>
-            <p className="body-6 mt-2 text-[var(--text-secondary)]">
-              {charityEvents.filter((e) => e.status === "upcoming").length}{" "}
-              upcoming community &amp; NGO drives open for volunteers.
-            </p>
+            {topEventRecommendations.length > 0 ? (
+              <div className="mt-3 space-y-2.5">
+                {topEventRecommendations.map((ev) => (
+                  <div
+                    key={ev.event_id}
+                    className="surface-elevated rounded-lg p-3"
+                  >
+                    <p className="body-5 text-[var(--text-primary)]">
+                      {ev.title}
+                    </p>
+                    <p className="caption-5 mt-0.5 text-[var(--text-secondary)]">
+                      {ev.event_date} · {ev.location}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="body-6 mt-2 text-[var(--text-secondary)]">
+                {charityEvents.filter((e) => e.status === "upcoming").length}{" "}
+                upcoming community &amp; NGO drives open for volunteers.
+              </p>
+            )}
           </section>
         </div>
       </div>
