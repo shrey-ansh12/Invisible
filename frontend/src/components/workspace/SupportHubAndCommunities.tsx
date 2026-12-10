@@ -88,7 +88,7 @@ export function SupportHubAndCommunities() {
     (r) => r.source_type === "external_public"
   );
   const externalListings: ResourceResponse[] =
-    sessionMode === "live"
+    sessionMode === "live" && liveExternalResources.length > 0
       ? liveExternalResources
       : EXTERNAL_NCR_PRIORITY1_LISTINGS;
   const curatedResources = resources.filter(

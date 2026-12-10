@@ -311,7 +311,7 @@ export function CommunityInclusionMap() {
     const liveExternal = resources.filter(
       (r) => r.source_type === "external_public"
     );
-    if (sessionMode === "live") {
+    if (sessionMode === "live" && liveExternal.length > 0) {
       return liveExternal;
     }
     return EXTERNAL_NCR_PRIORITY1_LISTINGS;
