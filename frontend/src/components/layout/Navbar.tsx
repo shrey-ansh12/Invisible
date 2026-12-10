@@ -106,21 +106,11 @@ export function Navbar() {
         >
           {/* Brand */}
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)]">
-              <svg viewBox="0 0 32 32" width="22" height="22" fill="none" aria-hidden="true">
-                <circle cx="16" cy="16" r="13" stroke="var(--accent-teal)" strokeWidth="2" />
-                <circle
-                  cx="16"
-                  cy="16"
-                  r="5.5"
-                  fill="var(--accent-indigo)"
-                  fillOpacity="0.22"
-                  stroke="var(--accent-indigo)"
-                  strokeWidth="1.8"
-                />
-                <circle cx="16" cy="16" r="2.1" fill="var(--accent-teal)" />
-              </svg>
-            </span>
+            <img
+              src="/images/invisible-logo.png"
+              alt="INVISIBLE logo"
+              className="h-9 w-9 rounded-lg border border-[var(--border-subtle)] object-cover"
+            />
             <div className="leading-tight">
               <span
                 data-no-translate="true"
